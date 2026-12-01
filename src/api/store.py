@@ -73,6 +73,8 @@ class Store(Protocol):
 
     def resolve_user_id(self, user_id: str) -> str: ...
 
+    def find_user_id(self, user_id: str) -> str | None: ...
+
     def add_exclusion(self, user_id: str, slug: str) -> None: ...
 
     def get_exclusions(self, user_id: str, _user_id: str | None = None) -> set[str]: ...
@@ -221,6 +223,9 @@ class InMemoryStore:
 
     def resolve_user_id(self, user_id: str) -> str:
         """In-memory store keys on the username, so the id is the username."""
+        return user_id
+
+    def find_user_id(self, user_id: str) -> str | None:
         return user_id
 
     def add_exclusion(self, user_id: str, slug: str) -> None:
@@ -599,6 +604,17 @@ class SupabaseStore:
     def resolve_user_id(self, user_id: str) -> str:
         """Resolve the database user id for a Letterboxd username."""
         return self._get_or_create_user_id(user_id)
+
+    def find_user_id(self, user_id: str) -> str | None:
+        """Return the id only for an existing username; never insert."""
+        rows = (
+            self.client.table("users")
+            .select("id")
+            .eq("letterboxd_username", user_id)
+            .limit(1)
+            .execute()
+        ).data
+        return rows[0]["id"] if rows else None
 
     def _get_or_create_user_id(self, letterboxd_username: str) -> str:
         """Read an existing user before creating one, handling a concurrent insert."""
@@ -1041,7 +1057,9 @@ class SupabaseStore:
 
     def get_genre_weights(self, user_id: str, _user_id: str | None = None) -> dict[str, int]:
         """Get user's genre weights from Supabase."""
-        actual_user_id = _user_id or self.resolve_user_id(user_id)
+        actual_user_id = _user_id or self.find_user_id(user_id)
+        if actual_user_id is None:
+            return {}
         response = self.client.table("genre_preferences").select("genre", "score").eq("user_id", actual_user_id).execute()
         return {row["genre"]: int(row["score"]) for row in response.data}
 
@@ -1094,7 +1112,7 @@ class SupabaseStore:
                 # Column not yet migrated on this Supabase instance. Drop the field
                 # and retry; remember for subsequent calls so we don't log-spam.
                 print(
-                    "[store] scraped_film_count column missing — run migration 008. "
+                    "[store] scraped_film_count column missing — run migration 000. "
                     "Falling back to schema-without-it for this instance.",
                     flush=True,
                 )
@@ -1115,7 +1133,7 @@ class SupabaseStore:
             if "PGRST204" in str(exc) and "scraped_film_count" in str(exc):
                 print(
                     "[store] scraped_film_count column missing — skipping update. "
-                    "Run migration 008 on Supabase to enable list-scrape tracking.",
+                    "Run migration 000 on Supabase to enable list-scrape tracking.",
                     flush=True,
                 )
                 SupabaseStore._scraped_col_missing = True

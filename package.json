@@ -10,6 +10,20 @@
     "test:web": "node --test tests/*.test.js",
     "test:api": "python -m pytest tests -q",
     "test": "npm run test:web && npm run test:api",
+    "test:props": "node --test tests/properties.test.js",
+    "test:a11y": "python tests/visual_a11y.py",
+    "test:mutation": "stryker run --dryRunOnly",
+    "test:bench": "SWIPER_BENCHMARK=1 python -m pytest tests/test_benchmarks.py -q --benchmark-min-rounds=1 --benchmark-warmup=off",
+    "test:load": "locust -f tests/load/locustfile.py --headless",
+    "lint:js": "eslint src/web extension tests/*.test.js",
     "start": "uvicorn src.api.app:app --host 0.0.0.0 --port 8000"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@eslint/js": "^9.39.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "eslint": "^9.39.1",
+    "fast-check": "^4.3.0",
+    "globals": "^14.0.0"
   }
 }

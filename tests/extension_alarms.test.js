@@ -208,6 +208,20 @@ function contentScript() {
   return { sent, message: event => listeners.message({ source: window, ...event }) };
 }
 
+test('discover/fill messages never start a watchlist or diary scrape', async () => {
+  const w = await worker();
+  await w.message({ type: 'DISCOVER_LISTS', pages: 2 });
+  await w.message({ type: 'FILL_LISTS', maxLists: 5, listPages: 2 });
+
+  assert.equal(w.syncs.length, 2);
+  for (const options of w.syncs) {
+    assert.equal(options.syncWatchlist, false);
+    assert.equal(options.syncDiary, false);
+  }
+  assert.equal(w.syncs[0].discoverLists, true);
+  assert.equal(w.syncs[1].fillLists, true);
+});
+
 test('content script drops auth messages from untrusted origins', () => {
   const c = contentScript();
   c.message({ origin: 'https://evil.example', data: { type: 'SWIPERBOXD_AUTH', username: 'u', sessionToken: 'secret' } });

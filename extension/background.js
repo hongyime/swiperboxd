@@ -2087,7 +2087,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         return;
       case "DISCOVER_LISTS":
         sendResponse(await runSync({
-          syncHistory: false,
+          syncWatchlist: false,
+          syncDiary: false,
           discoverLists: true,
           fillLists: false,
           discoverPages: msg.pages,
@@ -2095,7 +2096,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         return;
       case "FILL_LISTS":
         sendResponse(await runSync({
-          syncHistory: false,
+          syncWatchlist: false,
+          syncDiary: false,
           discoverLists: false,
           fillLists: true,
           fillMaxLists: msg.maxLists,

@@ -1,5 +1,16 @@
 # Current work
 
+## 2026-12-01 — multi-layer testing strategy
+
+Implemented the approved 13-item rollout locally (no commit, no live Supabase/Vercel writes):
+
+- Phase 1: CI coverage steps, direct unit tests + fixtures, OpenAPI snapshot + response-shape tests, token-gated Vercel build verification + `postdeploy-smoke.yml`, stricter SAST/dependency/lint/type gates, bounded backoff with regression tests.
+- Phase 2: real-Postgres migration tests (found and fixed reserved `cast` column in migration 000), Hypothesis/fast-check properties, Schemathesis + extension payload contract, mutmut/StrykerJS configs, Locust/pytest-benchmark, Playwright screenshot baselines + axe-core WCAG (fixed real colour-contrast violations), and TestClient E2E journeys.
+- Extra fixes: `008_harden_keepalive.sql` revokes anon keepalive access; public `/lists/{id}/deck` no longer creates users; extension DISCOVER/FILL no longer scrapes history; cron operation IDs are unique; OpenAPI error responses documented.
+- Final local verification: 218 Python passed / 8 skipped, `npm test` green, ruff/mypy/eslint/pip-audit/npm audit(high)/YAML/compileall/`git diff --check` green; visual/a11y, benchmarks, mutmut, Stryker dry-run and local Postgres migrations green.
+
+Live Supabase follow-up (2026-12-01): a supplied Supabase PAT reached project `ppluujxuevublgdgmzcq` (`swiperboxd`, ap-northeast-1). Read-only inspection found the base tables but no `user_throttle`, no RPCs from 003–007, and the permissive keepalive policy. Applied only missing migrations 003–008 via the Management API (not 000, which drops all policies; not 002, whose `exec_sql` target is absent live). Verified: `user_throttle` columns, six RPCs with anon/authenticated EXECUTE revoked and service_role allowed, keepalive anon SELECT/INSERT and EXECUTE revoked, RLS intact; PostgREST reads and `deck_sample`/`discovery_sample` calls returned 200. Public smoke on both production domains: `/health`, `/lists/catalog`, `/discovery/profiles` returned 200 with `SupabaseStore`; anonymous batch write was rejected. No live writes to application data. Vercel build verification was then completed with a supplied token: `vercel pull` + `vercel build` succeeded and `tests/verify_vercel_output.py` passed (7 static files, 9 public routes, 22 API method routes). Next: review/commit and push, then confirm hosted checks/deployment.
+
 ## 2026-11-14 — batch ingest and genre-preference writes
 
 Published as PR #193 (`perf/batch-history-writes`) after protected `main` rejected a direct push. Filter-pipeline membership batches, deduplicated genre upserts, focused regressions, and removal of nine obsolete `app.py` imports are ready for the two required GitHub checks; merge only after they pass. Local checks: 148 Python (2 optional skips), 25 Node web tests, compilation, diff checks, and targeted unused-import checking.

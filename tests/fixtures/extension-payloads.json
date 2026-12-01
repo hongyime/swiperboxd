@@ -1,0 +1,76 @@
+{
+  "watchlist_batch": {
+    "user_id": "fixture",
+    "slugs": ["film-a", "film-b"],
+    "page": 1,
+    "total_pages": 1
+  },
+  "diary_batch": {
+    "user_id": "fixture",
+    "slugs": ["film-c"],
+    "page": 1,
+    "total_pages": 1
+  },
+  "movies_batch": {
+    "movies": [
+      {
+        "slug": "film-a",
+        "title": "Film A",
+        "poster_url": "https://example.test/a.jpg",
+        "rating": 4.5,
+        "popularity": 10,
+        "genres": ["Drama"],
+        "synopsis": "A synopsis",
+        "cast": ["Actor One"],
+        "year": 2024,
+        "director": "Director One",
+        "lb_film_id": "123"
+      }
+    ]
+  },
+  "list_summaries_batch": {
+    "lists": [
+      {
+        "list_id": "owner-best-films",
+        "slug": "best-films",
+        "url": "https://letterboxd.com/owner/list/best-films/",
+        "title": "Best Films",
+        "owner_name": "Owner",
+        "owner_slug": "owner",
+        "description": "A fixture list",
+        "film_count": 2,
+        "like_count": 100,
+        "comment_count": 5,
+        "is_official": false,
+        "tags": ["fixture"]
+      }
+    ],
+    "source": "popular",
+    "page": 1
+  },
+  "list_movies_batch": {
+    "list_id": "owner-best-films",
+    "list_url": "https://letterboxd.com/owner/list/best-films/",
+    "title": "Best Films",
+    "owner_slug": "owner",
+    "owner_name": "Owner",
+    "description": "A fixture list",
+    "film_count": 2,
+    "slugs": ["film-a", "film-b"],
+    "page": 1,
+    "total_pages": 1,
+    "replace_memberships": true
+  },
+  "sync_status": {
+    "user_id": "fixture",
+    "phase": "complete",
+    "current_page": 1,
+    "total_pages": 1,
+    "slugs_found": 2,
+    "message": null
+  },
+  "cache_lb_id": {
+    "movie_slug": "film-a",
+    "lb_film_id": "123"
+  }
+}

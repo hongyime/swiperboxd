@@ -38,7 +38,8 @@ def _get_store():
     return InMemoryStore()
 
 
-@router.api_route("/refresh-lists", methods=["GET", "POST"])
+@router.get("/refresh-lists", operation_id="refresh_lists_cron_get")
+@router.post("/refresh-lists", operation_id="refresh_lists_cron_post")
 async def refresh_lists_cron(
     authorization: str | None = Header(default=None, alias="Authorization"),
 ):
@@ -158,7 +159,8 @@ def _decrypt_user_session(encrypted_session: str) -> str | None:
         return raw or None
 
 
-@router.api_route("/sync-users", methods=["GET", "POST"])
+@router.get("/sync-users", operation_id="sync_users_cron_get")
+@router.post("/sync-users", operation_id="sync_users_cron_post")
 async def sync_users_cron(
     authorization: str | None = Header(default=None, alias="Authorization"),
 ):
@@ -233,7 +235,8 @@ async def sync_users_cron(
     }
 
 
-@router.api_route("/backfill-scrapes", methods=["GET", "POST"])
+@router.get("/backfill-scrapes", operation_id="backfill_scrapes_cron_get")
+@router.post("/backfill-scrapes", operation_id="backfill_scrapes_cron_post")
 async def backfill_scrapes_cron(
     authorization: str | None = Header(default=None, alias="Authorization"),
     max_movies: int = 1,

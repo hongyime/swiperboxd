@@ -189,7 +189,7 @@ body {
 
 .btn-primary {
   padding: 0.9rem;
-  background: var(--accent-pink);
+  background: #d81b4b;
   color: white;
   border: none;
   border-radius: var(--radius-md);
@@ -536,7 +536,6 @@ body {
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.03em;
-  opacity: 0.75;
   text-transform: uppercase;
 }
 
@@ -559,7 +558,7 @@ body {
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.65rem;
-  color: rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.55);
   white-space: nowrap;
   z-index: 10;
   pointer-events: none;

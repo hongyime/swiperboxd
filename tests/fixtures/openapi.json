@@ -1,0 +1,2493 @@
+{
+  "components": {
+    "schemas": {
+      "AuthSessionRequest": {
+        "properties": {
+          "session_cookie": {
+            "minLength": 1,
+            "title": "Session Cookie",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_cookie"
+        ],
+        "title": "AuthSessionRequest",
+        "type": "object"
+      },
+      "AuthSessionResponse": {
+        "properties": {
+          "encrypted_session_cookie": {
+            "title": "Encrypted Session Cookie",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "username",
+          "encrypted_session_cookie"
+        ],
+        "title": "AuthSessionResponse",
+        "type": "object"
+      },
+      "CacheLbIdRequest": {
+        "properties": {
+          "lb_film_id": {
+            "minLength": 1,
+            "title": "Lb Film Id",
+            "type": "string"
+          },
+          "movie_slug": {
+            "minLength": 1,
+            "title": "Movie Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "movie_slug",
+          "lb_film_id"
+        ],
+        "title": "CacheLbIdRequest",
+        "type": "object"
+      },
+      "ExtensionBatchListMoviesRequest": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "film_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Film Count"
+          },
+          "list_id": {
+            "minLength": 1,
+            "title": "List Id",
+            "type": "string"
+          },
+          "list_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Url"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "owner_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Slug"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "replace_memberships": {
+            "default": false,
+            "title": "Replace Memberships",
+            "type": "boolean"
+          },
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Slugs",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "total_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Pages"
+          }
+        },
+        "required": [
+          "list_id"
+        ],
+        "title": "ExtensionBatchListMoviesRequest",
+        "type": "object"
+      },
+      "ExtensionBatchListSummariesRequest": {
+        "properties": {
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/ExtensionListSummaryPayload"
+            },
+            "title": "Lists",
+            "type": "array"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "source": {
+            "default": "popular",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "ExtensionBatchListSummariesRequest",
+        "type": "object"
+      },
+      "ExtensionBatchMoviesRequest": {
+        "properties": {
+          "movies": {
+            "items": {
+              "$ref": "#/components/schemas/ExtensionMoviePayload"
+            },
+            "title": "Movies",
+            "type": "array"
+          }
+        },
+        "title": "ExtensionBatchMoviesRequest",
+        "type": "object"
+      },
+      "ExtensionBatchRequest": {
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Slugs",
+            "type": "array"
+          },
+          "total_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Pages"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "ExtensionBatchRequest",
+        "type": "object"
+      },
+      "ExtensionListSummaryPayload": {
+        "properties": {
+          "comment_count": {
+            "default": 0,
+            "title": "Comment Count",
+            "type": "integer"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "film_count": {
+            "default": 0,
+            "title": "Film Count",
+            "type": "integer"
+          },
+          "is_official": {
+            "default": false,
+            "title": "Is Official",
+            "type": "boolean"
+          },
+          "like_count": {
+            "default": 0,
+            "title": "Like Count",
+            "type": "integer"
+          },
+          "list_id": {
+            "minLength": 1,
+            "title": "List Id",
+            "type": "string"
+          },
+          "owner_name": {
+            "default": "",
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "owner_slug": {
+            "default": "",
+            "title": "Owner Slug",
+            "type": "string"
+          },
+          "slug": {
+            "default": "",
+            "title": "Slug",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "list_id"
+        ],
+        "title": "ExtensionListSummaryPayload",
+        "type": "object"
+      },
+      "ExtensionMoviePayload": {
+        "properties": {
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cast",
+            "type": "array"
+          },
+          "director": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Director"
+          },
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "lb_film_id": {
+            "default": "",
+            "title": "Lb Film Id",
+            "type": "string"
+          },
+          "popularity": {
+            "default": 0,
+            "title": "Popularity",
+            "type": "integer"
+          },
+          "poster_url": {
+            "default": "",
+            "title": "Poster Url",
+            "type": "string"
+          },
+          "rating": {
+            "default": 0.0,
+            "title": "Rating",
+            "type": "number"
+          },
+          "slug": {
+            "minLength": 1,
+            "title": "Slug",
+            "type": "string"
+          },
+          "synopsis": {
+            "default": "",
+            "title": "Synopsis",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "title": "ExtensionMoviePayload",
+        "type": "object"
+      },
+      "ExtensionRegisterRequest": {
+        "properties": {
+          "letterboxd_session_cookie": {
+            "minLength": 1,
+            "title": "Letterboxd Session Cookie",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "letterboxd_session_cookie"
+        ],
+        "title": "ExtensionRegisterRequest",
+        "type": "object"
+      },
+      "ExtensionRegisterResponse": {
+        "properties": {
+          "api_base": {
+            "title": "Api Base",
+            "type": "string"
+          },
+          "session_token": {
+            "title": "Session Token",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "username",
+          "session_token",
+          "api_base"
+        ],
+        "title": "ExtensionRegisterResponse",
+        "type": "object"
+      },
+      "ExtensionSyncStatusRequest": {
+        "properties": {
+          "current_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Page"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "phase": {
+            "enum": [
+              "watchlist",
+              "diary",
+              "list",
+              "movies",
+              "idle",
+              "complete",
+              "error"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "slugs_found": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slugs Found"
+          },
+          "total_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Pages"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "phase"
+        ],
+        "title": "ExtensionSyncStatusRequest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IngestStartRequest": {
+        "properties": {
+          "depth_pages": {
+            "default": 2,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Depth Pages",
+            "type": "integer"
+          },
+          "source": {
+            "default": "trending",
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "IngestStartRequest",
+        "type": "object"
+      },
+      "PublicSessionRequest": {
+        "properties": {
+          "username": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "PublicSessionRequest",
+        "type": "object"
+      },
+      "PublicSessionResponse": {
+        "properties": {
+          "encrypted_session_cookie": {
+            "title": "Encrypted Session Cookie",
+            "type": "string"
+          },
+          "mode": {
+            "const": "public",
+            "default": "public",
+            "title": "Mode",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "username",
+          "encrypted_session_cookie"
+        ],
+        "title": "PublicSessionResponse",
+        "type": "object"
+      },
+      "PublicSyncRequest": {
+        "properties": {
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "PublicSyncRequest",
+        "type": "object"
+      },
+      "SwipeActionRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "watchlist",
+              "dismiss",
+              "log"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "movie_slug": {
+            "minLength": 1,
+            "title": "Movie Slug",
+            "type": "string"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "movie_slug",
+          "action"
+        ],
+        "title": "SwipeActionRequest",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Swiperboxd API",
+    "version": "0.6.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Root"
+      }
+    },
+    "/actions/cache-lb-id": {
+      "post": {
+        "description": "Persist the Letterboxd film LID discovered client-side.",
+        "operationId": "cache_lb_film_id_actions_cache_lb_id_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CacheLbIdRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cache Lb Film Id"
+      }
+    },
+    "/actions/swipe": {
+      "post": {
+        "description": "Submit a swipe action \u2014 saves to Supabase. Letterboxd write-back is handled\nclient-side by the browser extension using the user's live session cookie.",
+        "operationId": "submit_swipe_action_actions_swipe_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwipeActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Swipe Action"
+      }
+    },
+    "/api/cron/backfill-scrapes": {
+      "get": {
+        "description": "Backfill ONLY:\n1. Old placeholder movies (from before metadata-during-sync fix)\n2. Under-scraped lists\n\nThis is now a cleanup job, not the primary metadata source.",
+        "operationId": "backfill_scrapes_cron_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "max_movies",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "title": "Max Movies",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Backfill Scrapes Cron",
+        "tags": [
+          "cron"
+        ]
+      },
+      "post": {
+        "description": "Backfill ONLY:\n1. Old placeholder movies (from before metadata-during-sync fix)\n2. Under-scraped lists\n\nThis is now a cleanup job, not the primary metadata source.",
+        "operationId": "backfill_scrapes_cron_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "max_movies",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "title": "Max Movies",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Backfill Scrapes Cron",
+        "tags": [
+          "cron"
+        ]
+      }
+    },
+    "/api/cron/health": {
+      "get": {
+        "description": "Health check for cron endpoints.",
+        "operationId": "cron_health_api_cron_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cron Health",
+        "tags": [
+          "cron"
+        ]
+      }
+    },
+    "/api/cron/refresh-lists": {
+      "get": {
+        "description": "Vercel Chron cron job endpoint to refresh Letterboxd lists.\n\nProtected by VERCEL_CRON_SECRET header to ensure only authorized calls.\n\nReturns:\n    JSON response with refresh stats",
+        "operationId": "refresh_lists_cron_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Lists Cron",
+        "tags": [
+          "cron"
+        ]
+      },
+      "post": {
+        "description": "Vercel Chron cron job endpoint to refresh Letterboxd lists.\n\nProtected by VERCEL_CRON_SECRET header to ensure only authorized calls.\n\nReturns:\n    JSON response with refresh stats",
+        "operationId": "refresh_lists_cron_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Lists Cron",
+        "tags": [
+          "cron"
+        ]
+      }
+    },
+    "/api/cron/sync-users": {
+      "get": {
+        "description": "Iterate every user with a stored Letterboxd session and refresh their\nwatchlist + diary. Runs from Vercel even though Letterboxd may 403 AWS IPs \u2014\nthe extension is the reliable channel, but we keep this as best-effort so\nthe catalog stays fresh when a given proxy tier does make it through.",
+        "operationId": "sync_users_cron_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Users Cron",
+        "tags": [
+          "cron"
+        ]
+      },
+      "post": {
+        "description": "Iterate every user with a stored Letterboxd session and refresh their\nwatchlist + diary. Runs from Vercel even though Letterboxd may 403 AWS IPs \u2014\nthe extension is the reliable channel, but we keep this as best-effort so\nthe catalog stays fresh when a given proxy tier does make it through.",
+        "operationId": "sync_users_cron_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Users Cron",
+        "tags": [
+          "cron"
+        ]
+      }
+    },
+    "/api/extension/batch/diary": {
+      "post": {
+        "description": "Push a batch of diary slugs scraped by the Chrome extension.\n\nEXPECTS: Metadata for these slugs should already be in the database.\nIf metadata is missing, logs warning but doesn't fail the request.",
+        "operationId": "extension_batch_diary_api_extension_batch_diary_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Batch Diary"
+      }
+    },
+    "/api/extension/batch/list-movies": {
+      "post": {
+        "description": "Push film slugs scraped from a Letterboxd list page.\n\nIf the list_summaries row is missing, upserts a skeleton row from the\nprovided metadata. Accumulates scraped_film_count across paginated batches.",
+        "operationId": "extension_batch_list_movies_api_extension_batch_list_movies_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionBatchListMoviesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Batch List Movies"
+      }
+    },
+    "/api/extension/batch/list-summaries": {
+      "post": {
+        "description": "Push an array of list summaries scraped from /lists/popular/.",
+        "operationId": "extension_batch_list_summaries_api_extension_batch_list_summaries_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionBatchListSummariesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Batch List Summaries"
+      }
+    },
+    "/api/extension/batch/movies": {
+      "post": {
+        "description": "Push metadata for films scraped directly from /film/<slug>/ pages.",
+        "operationId": "extension_batch_movies_api_extension_batch_movies_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionBatchMoviesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Batch Movies"
+      }
+    },
+    "/api/extension/batch/watchlist": {
+      "post": {
+        "description": "Push a batch of watchlist slugs scraped by the Chrome extension.\n\nEXPECTS: Metadata for these slugs should already be in the database.\nIf metadata is missing, logs warning but doesn't fail the request.",
+        "operationId": "extension_batch_watchlist_api_extension_batch_watchlist_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Batch Watchlist"
+      }
+    },
+    "/api/extension/lists-needing-scrape": {
+      "get": {
+        "description": "Return list_summaries rows that are under 50% scraped (or brand-new).\n\nUsed by the extension to decide which lists still need their films fetched.\nReturns minimal fields \u2014 list_id, url, title, film_count, scraped_film_count.",
+        "operationId": "extension_lists_needing_scrape_api_extension_lists_needing_scrape_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_coverage",
+            "required": false,
+            "schema": {
+              "default": 0.96,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Min Coverage",
+              "type": "number"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Lists Needing Scrape"
+      }
+    },
+    "/api/extension/lists/{list_id}": {
+      "delete": {
+        "description": "Delete a list that no longer exists on Letterboxd (404).",
+        "operationId": "extension_delete_list_api_extension_lists__list_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Delete List"
+      }
+    },
+    "/api/extension/movies-needing-backfill": {
+      "get": {
+        "description": "Return slugs of movies with incomplete metadata.\n\nmode=core => title/poster/lb_film_id required\nmode=full => core + year/director/synopsis/genres/cast/rating expected",
+        "operationId": "extension_movies_needing_backfill_api_extension_movies_needing_backfill_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 2000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "core",
+              "pattern": "^(core|full)$",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Movies Needing Backfill"
+      }
+    },
+    "/api/extension/register": {
+      "post": {
+        "description": "Self-register an extension install using the user's Letterboxd cookie.\n\nFlow:\n  1. Validate the cookie against letterboxd.com/settings/\n  2. Parse the signed-in username out of the HTML response\n  3. Encrypt the cookie with MASTER_ENCRYPTION_KEY + persist to Supabase\n  4. Return a Swiperboxd session token + the resolved username\n\nNeeds no prior interaction with the web app.",
+        "operationId": "extension_register_api_extension_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionRegisterResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Register"
+      }
+    },
+    "/api/extension/sync-status": {
+      "post": {
+        "description": "Report extension sync progress. Mirrors the state into ingest_progress for the UI.",
+        "operationId": "extension_sync_status_api_extension_sync_status_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionSyncStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension Sync Status"
+      }
+    },
+    "/api/extension/user-history": {
+      "get": {
+        "description": "Return user watchlist/diary slug sets for extension-side cross-sync.",
+        "operationId": "extension_user_history_api_extension_user_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_watchlist",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Watchlist",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_diary",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Diary",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10000,
+              "maximum": 50000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extension User History"
+      }
+    },
+    "/auth/public-session": {
+      "post": {
+        "description": "Register or start a public session using only a Letterboxd username.\n\nNo session cookie required. Generates an encrypted token with {\"u\": username, \"public\": True}.",
+        "operationId": "create_public_session_auth_public_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Public Session"
+      }
+    },
+    "/auth/session": {
+      "post": {
+        "description": "Authenticate with Letterboxd and return encrypted session cookie.\nThe username is used as the user_id throughout the app.",
+        "operationId": "create_auth_session_auth_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Auth Session"
+      }
+    },
+    "/db/migrate": {
+      "post": {
+        "description": "Run database migrations. Development only \u2014 blocked in production.\nRequires a valid session token (X-Session-Token header).",
+        "operationId": "migrate_database_db_migrate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Migrate Database"
+      }
+    },
+    "/discovery/deck": {
+      "get": {
+        "description": "Get a deck of movies for discovery.",
+        "operationId": "get_discovery_deck_discovery_deck_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "default": "gold-standard",
+              "title": "Profile",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Discovery Deck"
+      }
+    },
+    "/discovery/details": {
+      "get": {
+        "description": "Get movie details.",
+        "operationId": "get_discovery_details_discovery_details_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Movie not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Discovery Details"
+      }
+    },
+    "/discovery/profiles": {
+      "get": {
+        "operationId": "discovery_profiles_discovery_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Discovery Profiles"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/ingest/progress": {
+      "get": {
+        "description": "Get ingest progress for the authenticated extension user.",
+        "operationId": "ingest_progress_ingest_progress_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest Progress"
+      }
+    },
+    "/ingest/public-sync": {
+      "post": {
+        "description": "Non-blocking public sync: pull public RSS feed and public watchlist for a user.",
+        "operationId": "public_sync_ingest_public_sync_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Sync"
+      }
+    },
+    "/ingest/start": {
+      "post": {
+        "description": "Start ingest process for a user (username).\n\nOn Vercel (detected via VERCEL env var): runs the user-history sync\nsynchronously within this request so the background thread isn't killed.\nOn long-running servers: spawns a background thread as before.",
+        "operationId": "start_ingest_ingest_start_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Ingest"
+      }
+    },
+    "/lists/catalog": {
+      "get": {
+        "description": "Return lists from Supabase. Data is populated by the Chrome extension sync.",
+        "operationId": "list_catalog_lists_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Catalog"
+      }
+    },
+    "/lists/refresh": {
+      "post": {
+        "description": "Manually refresh lists from Letterboxd (user-triggered).\n\nRequires authenticated session and rate limits to prevent abuse.",
+        "operationId": "manual_refresh_lists_lists_refresh_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manual Refresh Lists"
+      }
+    },
+    "/lists/{list_id}": {
+      "get": {
+        "operationId": "list_detail_lists__list_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "List not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Detail"
+      }
+    },
+    "/lists/{list_id}/deck": {
+      "get": {
+        "operationId": "list_deck_lists__list_id__deck_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_seen",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Seen",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "List not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Viewing history unavailable"
+          }
+        },
+        "summary": "List Deck"
+      }
+    },
+    "/users/{username}/sync-status": {
+      "get": {
+        "description": "Return read-only membership counts for the authenticated extension user.",
+        "operationId": "user_sync_status_users__username__sync_status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "title": "Username",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "User Sync Status"
+      }
+    },
+    "/web/{path}": {
+      "get": {
+        "operationId": "web_assets_web__path__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Web Assets"
+      }
+    }
+  }
+}

@@ -68,7 +68,7 @@ create table if not exists public.movies (
   popularity int default 0,
   genres text[] default '{}',
   synopsis text default '',
-  cast text[] default '{}',
+  "cast" text[] default '{}',
   year int,
   director text,
   lb_film_id text,  -- Letterboxd internal film ID for deep links

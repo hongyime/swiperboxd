@@ -1,0 +1,71 @@
+import base64
+import hashlib
+import json
+import time
+from pathlib import Path
+
+import pytest
+from cryptography.fernet import Fernet, InvalidToken
+
+from api.resilience import exponential_backoff_seconds
+from api.security import (
+    _derive_fernet_key,
+    decrypt_session_cookie,
+    decrypt_session_token,
+    encrypt_session_cookie,
+)
+
+KEY = "test-master-key-32-bytes-padding!"
+
+
+def test_derive_key_is_sha256_urlsafe_b64():
+    expected = base64.urlsafe_b64encode(hashlib.sha256(KEY.encode("utf-8")).digest())
+    assert _derive_fernet_key(KEY) == expected
+
+
+def test_encrypt_decrypt_roundtrip_and_tamper():
+    token = encrypt_session_cookie("payload", KEY)
+    assert decrypt_session_cookie(token, KEY) == "payload"
+    raw = bytearray(base64.urlsafe_b64decode(token))
+    raw[-1] ^= 1
+    with pytest.raises(InvalidToken):
+        decrypt_session_cookie(base64.urlsafe_b64encode(raw).decode("ascii"), KEY)
+
+
+def test_known_tokens_still_decrypt():
+    cases = json.loads((Path(__file__).parent / "fixtures" / "session-cryptography-48.json").read_text())["cases"]
+    for case in cases:
+        assert decrypt_session_cookie(case["token"], case["master_key"]) == case["plaintext"]
+
+
+def test_expired_token_is_rejected():
+    fernet = Fernet(_derive_fernet_key(KEY))
+    token = fernet.encrypt_at_time(b'{"u":"alice","c":"cookie"}', int(time.time()) - 31 * 86400)
+    with pytest.raises(InvalidToken):
+        decrypt_session_token(token.decode("utf-8"), KEY)
+
+
+def test_backoff_exact_and_bounded():
+    assert exponential_backoff_seconds(0, base=0.5, jitter=False) == 0.5
+    assert exponential_backoff_seconds(2, base=0.5, jitter=False) == 2.0
+    assert exponential_backoff_seconds(20, base=0.5, jitter=False) == 30.0
+    assert 0 <= exponential_backoff_seconds(10**9) <= 30.0
+
+
+def test_backoff_default_base_and_overflow_fallback():
+    assert exponential_backoff_seconds(0, jitter=False) == 0.5
+    assert exponential_backoff_seconds(10**9, base=1e300, cap=30.0, jitter=False) == 30.0
+
+
+def test_backoff_jitter_stays_inside_half_to_full_value(monkeypatch):
+    monkeypatch.setattr("api.resilience.random.random", lambda: 0.5)
+    assert exponential_backoff_seconds(2, base=0.5, jitter=True) == 1.5
+    assert exponential_backoff_seconds(2, base=0.5, cap=1.0, jitter=True) <= 1.0
+
+
+def test_should_trigger_proxy_fallback():
+    from api.resilience import should_trigger_proxy_fallback
+
+    assert should_trigger_proxy_fallback(403) is True
+    assert should_trigger_proxy_fallback(429) is True
+    assert should_trigger_proxy_fallback(500) is False
