@@ -14,6 +14,8 @@ updates:
       interval: "weekly"
       day: "monday"
       time: "16:00"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
   - package-ecosystem: "npm"
@@ -22,6 +24,8 @@ updates:
       interval: "weekly"
       day: "monday"
       time: "16:30"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
   - package-ecosystem: "github-actions"
@@ -30,6 +34,8 @@ updates:
       interval: "weekly"
       day: "monday"
       time: "15:00"
+    cooldown:
+      default-days: 7
     labels:
       - "dependencies"
       - "github-actions"

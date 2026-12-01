@@ -68,7 +68,7 @@ class GitHub:
                      "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=30) as response:  # nosec B310
                 return json.load(response)
         except urllib.error.HTTPError as error:
             if error.code == 404 and method == "GET" and path == "/git/ref/heads/" + BRANCH:

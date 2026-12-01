@@ -790,7 +790,7 @@ class SupabaseStore:
                         "movie_slug": slug
                     }).execute()
                 except Exception:
-                    pass
+                    pass  # nosec B110
                 raise ValueError(
                     f"Cannot add {slug} to watchlist: movie metadata not found. "
                     f"Fetch metadata first using scraper.metadata_for_slugs(['{slug}'])"
@@ -833,7 +833,7 @@ class SupabaseStore:
                         "movie_slug": slug
                     }).execute()
                 except Exception:
-                    pass
+                    pass  # nosec B110
                 raise ValueError(
                     f"Cannot add {slug} to diary: movie metadata not found. "
                     f"Fetch metadata first using scraper.metadata_for_slugs(['{slug}'])"

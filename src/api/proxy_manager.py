@@ -114,7 +114,7 @@ class WebShareProxyPool:
         # Sort by score (descending) and select from top 3 randomly
         scored.sort(key=lambda x: x[0], reverse=True)
         top_proxies = [p for _, p in scored[:3]]
-        selected = random.choice(top_proxies)
+        selected = random.choice(top_proxies)  # nosec B311
 
         selected.last_used = current_time
         self._last_used_index = self._proxy_stats.index(selected)

@@ -17,19 +17,25 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check health
+        env:
+          BASE_URL: ${{ inputs.base_url }}
         run: |
           set -euo pipefail
-          response=$(curl -fsS --max-time 20 "${{ inputs.base_url }}/health")
+          response=$(curl -fsS --max-time 20 "$BASE_URL/health")
           echo "$response" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
       - name: Check public catalog
+        env:
+          BASE_URL: ${{ inputs.base_url }}
         run: |
           set -euo pipefail
-          response=$(curl -fsS --max-time 20 "${{ inputs.base_url }}/lists/catalog")
+          response=$(curl -fsS --max-time 20 "$BASE_URL/lists/catalog")
           echo "$response" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
       - name: Check protected endpoint rejects anonymous writes
+        env:
+          BASE_URL: ${{ inputs.base_url }}
         run: |
           set -euo pipefail
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
-            -X POST "${{ inputs.base_url }}/api/extension/batch/watchlist" \
+            -X POST "$BASE_URL/api/extension/batch/watchlist" \
             -H 'Content-Type: application/json' -d '{"user_id":"smoke","slugs":[]}')
           test "$status" -ge 400
