@@ -54,13 +54,6 @@ def list_detail(list_id: str):
         "preview": preview,
     }
 
-@router.get(
-    "/lists/{list_id}/deck",
-    responses={
-        404: {"description": "List not found"},
-        503: {"description": "Viewing history unavailable"},
-    },
-)
 def _deck_history(user_id: str, include_seen: bool):
     if include_seen:
         return None, set(), set(), set()
@@ -82,6 +75,13 @@ def _deck_history(user_id: str, include_seen: bool):
         ) from exc
 
 
+@router.get(
+    "/lists/{list_id}/deck",
+    responses={
+        404: {"description": "List not found"},
+        503: {"description": "Viewing history unavailable"},
+    },
+)
 def list_deck(
     list_id: str,
     user_id: str = Query(min_length=1),
