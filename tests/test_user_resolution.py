@@ -112,13 +112,21 @@ def test_in_memory_resolve_user_id_is_identity():
     assert InMemoryStore().resolve_user_id("testuser") == "testuser"
 
 
+def test_find_user_id_is_read_only(fake_store):
+    store, client = fake_store
+    client.user_exists = False
+
+    assert store.find_user_id("missing") is None
+    assert [op for _, op in client.user_ops] == ["select"]
+
+
 def _seed_deck(store):
     store.upsert_list_summary({"list_id": "deck-list", "title": "Deck", "film_count": 1})
     store.replace_list_memberships("deck-list", ["film-a"])
     store.upsert_movie({"slug": "film-a", "title": "Film A"})
 
 
-def test_list_deck_resolves_user_id_once(monkeypatch):
+def test_list_deck_looks_up_user_id_once(monkeypatch):
     store = InMemoryStore()
     _seed_deck(store)
     calls = []
@@ -127,7 +135,7 @@ def test_list_deck_resolves_user_id_once(monkeypatch):
         calls.append(user_id)
         return user_id
 
-    monkeypatch.setattr(store, "resolve_user_id", counted)
+    monkeypatch.setattr(store, "find_user_id", counted)
     monkeypatch.setattr(api_module, "store", store)
 
     with TestClient(api_module.app) as client:
@@ -135,3 +143,21 @@ def test_list_deck_resolves_user_id_once(monkeypatch):
 
     assert response.status_code == 200
     assert calls == ["testuser"]
+
+
+def test_public_deck_does_not_create_a_user_for_unknown_username(monkeypatch):
+    client = _FakeClient()
+    client.user_exists = False
+    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+
+    store = SupabaseStore()
+    monkeypatch.setattr(store, "get_list_summary", lambda _list_id: {"list_id": "deck-list", "title": "Deck"})
+    monkeypatch.setattr(store, "get_list_memberships", lambda _list_id: ["film-a"])
+    monkeypatch.setattr(store, "get_deck_movies", lambda *_args, **_kwargs: [{"slug": "film-a", "title": "Film A"}])
+    monkeypatch.setattr(api_module, "store", store)
+
+    with TestClient(api_module.app) as api:
+        response = api.get("/lists/deck-list/deck", params={"user_id": "ghost"})
+
+    assert response.status_code == 200
+    assert "insert" not in [op for _, op in client.user_ops]

@@ -7,3 +7,14 @@ supabase==2.31.0
 pytest==9.0.3
 python-dotenv==1.2.2
 playwright==1.60.0
+pytest-cov==7.1.0
+hypothesis==6.170.27
+pytest-benchmark==5.3.1
+ruff==0.17.6
+mypy==2.4.1
+pip-audit==2.10.1
+testcontainers==4.15.0
+psycopg[binary]==3.3.9
+schemathesis==4.34.4
+mutmut==3.9.0
+locust==2.47.0

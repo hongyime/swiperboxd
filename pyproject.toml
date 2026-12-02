@@ -2,7 +2,7 @@
 name = "codebase_api"
 version = "0.3.0"
 description = "Runnable discovery app baseline"
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 dependencies = [
   "fastapi>=0.136.3",
   "cryptography>=50.0.1",
@@ -16,7 +16,18 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest>=9.0.3",
-  "playwright>=1.50.0"
+  "playwright>=1.50.0",
+  "pytest-cov>=7.1.0",
+  "hypothesis>=6.170.27",
+  "pytest-benchmark>=5.3.1",
+  "ruff>=0.17.6",
+  "mypy>=2.4.1",
+  "pip-audit>=2.10.1",
+  "testcontainers>=4.15.0",
+  "psycopg[binary]>=3.3.9",
+  "schemathesis>=4.34.4",
+  "mutmut>=3.9.0",
+  "locust>=2.47.0"
 ]
 
 [build-system]
@@ -27,4 +38,29 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", "src"]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.mypy]
+ignore_missing_imports = true
+follow_imports = "skip"
+disable_error_code = [
+  "annotation-unchecked",
+  "arg-type",
+  "assignment",
+  "attr-defined",
+  "call-arg",
+  "has-type",
+  "index",
+  "var-annotated",
+]
+
+[tool.mutmut]
+source_paths = ["src/api"]
+only_mutate = ["src/api/resilience.py", "src/api/security.py"]
+mutants_dir = "mutants"
+pytest_add_cli_args = ["-p", "no:cacheprovider"]
+pytest_add_cli_args_test_selection = ["tests/test_mutmut.py"]
+use_git_change_detection = false

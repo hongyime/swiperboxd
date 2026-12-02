@@ -75,8 +75,8 @@ const crossSyncAttemptedUsers = new Set();
 
 function extLog(message, meta) {
   const ts = new Date().toISOString();
-  if (meta !== undefined) console.info(`${EXT_LOG_PREFIX} ${ts} ${message}`, meta);
-  else console.info(`${EXT_LOG_PREFIX} ${ts} ${message}`);
+  if (meta !== undefined) console.info(EXT_LOG_PREFIX, ts, message, meta);
+  else console.info(EXT_LOG_PREFIX, ts, message);
 }
 
 function normalizeExtensionBridgeError(rawError, fallback = 'Extension bridge failed') {
@@ -166,7 +166,7 @@ function extensionDiagnostics() {
 }
 
 window.addEventListener('message', (event) => {
-  if (event.source !== window) return;
+  if (event.source !== window || event.origin !== window.location.origin) return;
   const d = event.data;
   if (d?.type === 'SWIPERBOXD_EXT_PRESENT') {
     noteExtensionPresence(d);
@@ -1039,7 +1039,7 @@ function renderDeck() {
 // Keep extension alive while the tab is open
 setInterval(() => {
   if (state.username && state.username !== '_guest_') {
-    window.postMessage({ type: 'SWIPERBOXD_PING', payload: {} }, '*');
+    window.postMessage({ type: 'SWIPERBOXD_PING', payload: {} }, window.location.origin);
   }
 }, 20000);
 

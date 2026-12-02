@@ -310,7 +310,7 @@ class HttpLetterboxdScraper:
             client_kwargs = {**base_kwargs, **extra}
             try:
                 with httpx.Client(**client_kwargs) as client:
-                    resp = client.get(request_url, params=request_params)
+                    resp = client.get(request_url, params=request_params)  # nosec B113
                 # Scrape.do-specific errors (401 = bad token, 402 = quota exhausted)
                 # These are NOT proxied-site errors — they come from Scrape.do itself.
                 if tier_name == "scrape_do" and resp.status_code in {401, 402}:

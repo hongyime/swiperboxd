@@ -138,6 +138,7 @@ celerybeat.pid
 .env
 .envrc
 .venv
+node_modules/
 env/
 venv/
 ENV/
@@ -261,4 +262,9 @@ __marimo__/
 skills/
 skills-lock.json
 docs/
+mutants/
+.stryker-tmp/
+reports/mutation/
+.benchmarks/
+locust*.log
 # End AI / editor dot directories (managed via sourcerepo)

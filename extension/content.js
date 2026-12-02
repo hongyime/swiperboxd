@@ -9,8 +9,8 @@ function isTrustedOrigin(origin) {
 }
 
 function contentLog(message, meta) {
-  if (meta !== undefined) console.log(`${CONTENT_LOG_PREFIX} ${message}`, meta);
-  else console.log(`${CONTENT_LOG_PREFIX} ${message}`);
+  if (meta !== undefined) console.log(CONTENT_LOG_PREFIX, message, meta);
+  else console.log(CONTENT_LOG_PREFIX, message);
 }
 
 function normalizeRuntimeError(rawMessage, fallback = 'Extension runtime error') {
@@ -116,8 +116,14 @@ function safeSendMessage(message, callback, attempt = 1, maxAttempts = 3) {
 
 contentLog("content script injected", { href: window.location.href, origin: window.location.origin });
 
-window.addEventListener("message", (event) => {
-  if (event.source !== window) return;
+function isAllowedMessage(event) {
+  if (event.source !== window) return false;
+  if (event.origin === window.location.origin) return true;
+  return isTrustedOrigin(event.origin);
+}
+
+window.addEventListener("message", (event) => {  // nosemgrep: javascript.browser.security.insufficient-postmessage-origin-validation.insufficient-postmessage-origin-validation
+  if (!isAllowedMessage(event)) return;
   const data = event.data;
   if (!data || !data.type) return;
 

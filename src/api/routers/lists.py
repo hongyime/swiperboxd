@@ -37,7 +37,7 @@ def list_catalog(
         "results": items
     }
 
-@router.get("/lists/{list_id}")
+@router.get("/lists/{list_id}", responses={404: {"description": "List not found"}})
 def list_detail(list_id: str):
     summary = app_module.store.get_list_summary(list_id)
     if not summary:
@@ -54,7 +54,34 @@ def list_detail(list_id: str):
         "preview": preview,
     }
 
-@router.get("/lists/{list_id}/deck")
+def _deck_history(user_id: str, include_seen: bool):
+    if include_seen:
+        return None, set(), set(), set()
+    try:
+        uid = app_module.store.find_user_id(user_id)
+        if uid is None:
+            return None, set(), set(), set()
+        return (
+            uid,
+            app_module.store.get_watchlist(user_id, _user_id=uid),
+            app_module.store.get_diary(user_id, _user_id=uid),
+            app_module.store.get_exclusions(user_id, _user_id=uid),
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "history_unavailable", "message": "Unable to load viewing history. Please retry."},
+            headers={"Cache-Control": "private, no-store"},
+        ) from exc
+
+
+@router.get(
+    "/lists/{list_id}/deck",
+    responses={
+        404: {"description": "List not found"},
+        503: {"description": "Viewing history unavailable"},
+    },
+)
 def list_deck(
     list_id: str,
     user_id: str = Query(min_length=1),
@@ -70,25 +97,7 @@ def list_deck(
         print(f"[deck] get_list_memberships failed: {exc}", flush=True)
         raise HTTPException(status_code=500, detail={"code": "store_error", "reason": str(exc)})
 
-    # We completely rely on the extension's background worker and cron jobs
-    # for metadata enrichment. Do not fetch synchronously here to prevent
-    # blocking the API for 60+ seconds on cold starts.
-
-    # Filter out movies the user has already watchlisted, logged, or dismissed
-    watchlist, diary, exclusions = set(), set(), set()
-    uid = None
-    if not include_seen:
-        try:
-            uid = app_module.store.resolve_user_id(user_id)
-            watchlist = app_module.store.get_watchlist(user_id, _user_id=uid)
-            diary = app_module.store.get_diary(user_id, _user_id=uid)
-            exclusions = app_module.store.get_exclusions(user_id, _user_id=uid)
-        except Exception as exc:
-            raise HTTPException(
-                status_code=503,
-                detail={"code": "history_unavailable", "message": "Unable to load viewing history. Please retry."},
-                headers={"Cache-Control": "private, no-store"},
-            ) from exc
+    uid, watchlist, diary, exclusions = _deck_history(user_id, include_seen)
     seen = watchlist | diary | exclusions
 
     try:
@@ -208,7 +217,7 @@ async def get_discovery_deck(
         },
     }
 
-@router.get("/discovery/details")
+@router.get("/discovery/details", responses={404: {"description": "Movie not found"}})
 def get_discovery_details(slug: str = Query(min_length=1)):
     """Get movie details."""
     movie = app_module.store.get_movie(slug)

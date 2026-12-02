@@ -1,0 +1,41 @@
+name: Post-deploy Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Base URL to smoke-test
+        required: true
+        default: https://swiperboxd.vercel.app
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check health
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -euo pipefail
+          response=$(curl -fsS --max-time 20 "$BASE_URL/health")
+          echo "$response" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+      - name: Check public catalog
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -euo pipefail
+          response=$(curl -fsS --max-time 20 "$BASE_URL/lists/catalog")
+          echo "$response" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+      - name: Check protected endpoint rejects anonymous writes
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+            -X POST "$BASE_URL/api/extension/batch/watchlist" \
+            -H 'Content-Type: application/json' -d '{"user_id":"smoke","slugs":[]}')
+          test "$status" -ge 400

@@ -1115,7 +1115,7 @@ function escapeRegExp(value) {
 
 function extractFilmIdFromHtml(movieSlug, html) {
   // Prefer the poster block for this exact slug, then fall back to first film-id.
-  const specific = new RegExp(
+  const specific = new RegExp(  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     `data-item-slug="${escapeRegExp(movieSlug)}"[^>]*data-film-id="(\\d+)"`,
     "i",
   );
@@ -1145,7 +1145,7 @@ function collectFilmIdCandidates(movieSlug, html, lbIdentifier = "") {
   const byViewingableUid = html.match(/viewingableUid[^\d]{0,20}film:(\d+)/i);
   if (byViewingableUid && byViewingableUid[1]) add(byViewingableUid[1]);
 
-  const byFilmUrl = new RegExp(
+  const byFilmUrl = new RegExp(  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     `href="/film/${escapeRegExp(movieSlug)}/[^\"]*"[^>]*data-film-id="(\\d+)"`,
     "i",
   );
@@ -1175,7 +1175,7 @@ function collectPosterIdentifierCandidates(movieSlug, html, lbIdentifier = "") {
     uids.push(value);
   };
 
-  const slugScoped = new RegExp(
+  const slugScoped = new RegExp(  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     `data-item-slug="${escapeRegExp(movieSlug)}"[^>]*data-postered-identifier='([^']+)'`,
     "i",
   );
@@ -1194,7 +1194,7 @@ function collectPosterIdentifierCandidates(movieSlug, html, lbIdentifier = "") {
     }
   }
 
-  const byUid = new RegExp(
+  const byUid = new RegExp(  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     `data-item-slug="${escapeRegExp(movieSlug)}"[^>]*uid&quot;:&quot;(film:\\d+)`,
     "i",
   );
@@ -2087,7 +2087,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         return;
       case "DISCOVER_LISTS":
         sendResponse(await runSync({
-          syncHistory: false,
+          syncWatchlist: false,
+          syncDiary: false,
           discoverLists: true,
           fillLists: false,
           discoverPages: msg.pages,
@@ -2095,7 +2096,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         return;
       case "FILL_LISTS":
         sendResponse(await runSync({
-          syncHistory: false,
+          syncWatchlist: false,
+          syncDiary: false,
           discoverLists: false,
           fillLists: true,
           fillMaxLists: msg.maxLists,

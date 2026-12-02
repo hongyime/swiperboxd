@@ -1,6 +1,7 @@
 """Integration tests for Store implementations (InMemoryStore and SupabaseStore)."""
 
 import os
+import threading
 import time
 from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
