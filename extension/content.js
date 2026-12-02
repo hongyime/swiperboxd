@@ -116,8 +116,14 @@ function safeSendMessage(message, callback, attempt = 1, maxAttempts = 3) {
 
 contentLog("content script injected", { href: window.location.href, origin: window.location.origin });
 
+function isAllowedMessage(event) {
+  if (event.source !== window) return false;
+  if (event.origin === window.location.origin) return true;
+  return isTrustedOrigin(event.origin);
+}
+
 window.addEventListener("message", (event) => {  // nosemgrep: javascript.browser.security.insufficient-postmessage-origin-validation.insufficient-postmessage-origin-validation
-  if (event.source !== window || (event.origin !== window.location.origin && !isTrustedOrigin(event.origin))) return;
+  if (!isAllowedMessage(event)) return;
   const data = event.data;
   if (!data || !data.type) return;
 
