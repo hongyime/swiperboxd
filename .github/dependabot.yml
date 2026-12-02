@@ -7,35 +7,12 @@ updates:
   # all-ecosystems template creates duplicate PRs and false CI failures in
   # repos that do not use those ecosystems. Add npm, bun, pip, etc. directly
   # in a target repo only when that repo actually owns the matching manifest.
-  # This repo owns requirements.txt/pyproject.toml and package.json/package-lock.json.
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "16:00"
-    cooldown:
-      default-days: 7
-    labels:
-      - "dependencies"
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "16:30"
-    cooldown:
-      default-days: 7
-    labels:
-      - "dependencies"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "15:00"
-    cooldown:
-      default-days: 7
     labels:
       - "dependencies"
       - "github-actions"
