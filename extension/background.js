@@ -410,7 +410,7 @@ async function registerExtension({ apiBase } = {}) {
       throw new Error("Could not find signed-in username in Letterboxd HTML.");
     }
   } catch (e) {
-    throw new Error(`Failed to verify Letterboxd session locally: ${e.message}`);
+    throw new Error(`Failed to verify Letterboxd session locally: ${e.message}`, { cause: e });
   }
 
   const base = normalizeApiBase(apiBase || DEFAULT_API_BASE);
@@ -589,7 +589,7 @@ async function fillUnderscrapedLists(
   syncState.listsFilled = 0;
   broadcast();
 
-  let lists = [];
+  let lists;
   try {
     const coverage = Math.max(0, Math.min(1, Number(minCoverage) || 0.5));
     const url = `${cfg.apiBase || DEFAULT_API_BASE}/api/extension/lists-needing-scrape?limit=${maxLists}&min_coverage=${coverage}`;
