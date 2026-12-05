@@ -262,4 +262,9 @@ __marimo__/
 skills/
 skills-lock.json
 docs/
+mutants/
+.stryker-tmp/
+reports/mutation/
+.benchmarks/
+locust*.log
 # End AI / editor dot directories (managed via sourcerepo)
