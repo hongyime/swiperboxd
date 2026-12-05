@@ -1236,7 +1236,7 @@ async function api(path, options = {}) {
     }
     return await res.json();
   } catch (err) {
-    if (timedOut) throw new Error('Request timed out. Please retry.');
+    if (timedOut) throw new Error('Request timed out. Please retry.', { cause: err });
     throw err;
   } finally {
     clearTimeout(timer);
