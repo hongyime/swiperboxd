@@ -15,11 +15,17 @@ BASE = "https://swiper.test"
 
 
 class VisualA11y(unittest.IsolatedAsyncioTestCase):
+    VIEWPORT = {"width": 1440, "height": 900}
+    COLOR_SCHEME = "light"
+    SUFFIX = ""
+    SNAPSHOTS = True
+
     async def asyncSetUp(self):
         self.pw = await async_playwright().start()
         self.browser = await self.pw.chromium.launch()
         self.context = await self.browser.new_context(
-            viewport={"width": 1440, "height": 900},
+            viewport=self.VIEWPORT,
+            color_scheme=self.COLOR_SCHEME,
             reduced_motion="reduce",
         )
         self.page = await self.context.new_page()
@@ -73,6 +79,9 @@ class VisualA11y(unittest.IsolatedAsyncioTestCase):
         await route.abort()
 
     async def assert_snapshot(self, name):
+        if not self.SNAPSHOTS:
+            return
+        name += self.SUFFIX
         SNAPSHOTS.mkdir(parents=True, exist_ok=True)
         target = SNAPSHOTS / f"{name}.png"
         screenshot = await self.page.screenshot(full_page=True, animations="disabled")
@@ -88,7 +97,7 @@ class VisualA11y(unittest.IsolatedAsyncioTestCase):
           return result.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => ({ target: n.target, summary: n.failureSummary })) }));
         }""")
         serious = [item for item in violations if item["impact"] in ("serious", "critical")]
-        self.assertEqual(serious, [], f"{label}: {json.dumps(violations)}")
+        self.assertEqual(serious, [], f"{label}{self.SUFFIX}: {json.dumps(violations)}")
 
     async def test_setup_screen_visual_and_a11y(self):
         await self.page.goto(BASE)
@@ -103,6 +112,19 @@ class VisualA11y(unittest.IsolatedAsyncioTestCase):
         await expect(self.page.locator(".movie-card")).to_have_attribute("data-slug", "film-a")
         await self.assert_a11y("deck")
         await self.assert_snapshot("deck")
+
+
+class VisualA11yMobile(VisualA11y):
+    VIEWPORT = {"width": 390, "height": 844}
+    SUFFIX = "-mobile"
+
+
+class VisualA11yDark(VisualA11y):
+    """The UI has no dark theme yet; check a11y under dark preference only."""
+
+    COLOR_SCHEME = "dark"
+    SUFFIX = "-dark"
+    SNAPSHOTS = False
 
 
 if __name__ == "__main__":
