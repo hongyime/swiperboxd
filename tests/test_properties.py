@@ -1,4 +1,4 @@
-from hypothesis import given, settings, strategies as st
+from hypothesis import example, given, settings, strategies as st
 
 from src.api.providers.letterboxd import _parse_member_count, extract_slugs_from_rss
 from src.api.resilience import exponential_backoff_seconds
@@ -7,6 +7,9 @@ from src.api.store import InMemoryStore, normalize_movie_record
 
 @settings(max_examples=50, deadline=None)
 @given(st.text(max_size=64))
+@example("INFINITY")
+@example("-inf")
+@example("1e400K")
 def test_parse_member_count_never_raises(text):
     result = _parse_member_count(text)
     assert isinstance(result, int)
