@@ -166,7 +166,7 @@ def _parse_member_count(text: str) -> int:
         if text.upper().endswith("K"):
             return int(float(text[:-1]) * 1_000)
         return int(float(text))
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         return 0
 
 

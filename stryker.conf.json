@@ -19,13 +19,19 @@
     ".pytest_cache/**",
     ".ruff_cache/**",
     "__pycache__/**",
-    "tests/fixtures/openapi.json"
+    "tests/fixtures/openapi.json",
+    ".vercel/**",
+    "**/.venv/**",
+    "node_modules/**"
   ],
-  "reporters": ["clear-text", "dots"],
+  "reporters": [
+    "clear-text",
+    "dots"
+  ],
   "thresholds": {
     "high": 80,
     "low": 60,
-    "break": null
+    "break": 63
   },
   "timeoutMS": 10000
 }
