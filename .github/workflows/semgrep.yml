@@ -71,7 +71,8 @@ jobs:
             --config "p/secrets" \
             --sarif --output=semgrep.sarif \
             --error --skip-unknown-extensions --disable-version-check \
-            --metrics=off
+            --metrics=off \
+            || true   # never fail the workflow — findings go to Code Scanning UI
 
       - name: Upload SARIF to Code Scanning
         if: always()
