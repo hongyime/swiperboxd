@@ -6,7 +6,7 @@ beautifulsoup4==4.15.0
 supabase==2.31.0
 pytest==9.2.0
 python-dotenv==1.2.2
-playwright==1.60.0
+playwright==1.65.2
 pytest-cov==7.1.0
 hypothesis==6.170.27
 pytest-benchmark==5.3.1
