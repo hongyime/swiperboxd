@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from .. import app as app_module
+from ..errors import internal_error, log_failure
 from ..app import (
     ExtensionBatchListMoviesRequest,
     ExtensionBatchListSummariesRequest,
@@ -34,7 +35,7 @@ def extension_user_history(
         watchlist_slugs = sorted(app_module.store.get_watchlist(verified_user)) if include_watchlist else []
         diary_slugs = sorted(app_module.store.get_diary(verified_user)) if include_diary else []
     except Exception as exc:
-        raise HTTPException(status_code=500, detail={"code": "store_error", "reason": str(exc)}) from exc
+        raise internal_error("store_error", exc) from exc
 
     return {
         "status": "ok",
@@ -140,7 +141,7 @@ async def extension_batch_movies(
             app_module.store.upsert_movie(record)
             stored += 1
         except Exception as exc:
-            failed.append({"slug": movie.slug, "error": str(exc)})
+            failed.append({"slug": movie.slug, "error": log_failure("movie_write_failed", exc)})
 
     print(
         f"[extension] movies batch user={verified_user or '?'} "
@@ -172,7 +173,7 @@ async def extension_batch_list_summaries(
             app_module.store.upsert_list_summary(record)
             stored += 1
         except Exception as exc:
-            failed.append({"list_id": summary.list_id, "error": str(exc)})
+            failed.append({"list_id": summary.list_id, "error": log_failure("list_write_failed", exc)})
 
     print(
         f"[extension] list-summaries batch source={payload.source} page={payload.page} "
@@ -195,8 +196,7 @@ def extension_movies_needing_backfill(
     try:
         slugs = app_module.store.get_movies_needing_backfill(mode=mode, limit=limit)
     except Exception as exc:
-        print(f"[extension] movies-needing-backfill failed: {exc}", flush=True)
-        return {"status": "error", "slugs": [], "reason": str(exc)}
+        return {"status": "error", "slugs": [], "reason": log_failure("backfill_lookup_failed", exc)}
     return {"status": "ok", "mode": mode, "count": len(slugs), "slugs": slugs}
 
 @router.delete("/api/extension/lists/{list_id}")
@@ -206,8 +206,7 @@ def extension_delete_list(list_id: str, verified_user: str = Depends(app_module.
         app_module.store.delete_list(list_id)
         return {"status": "ok", "deleted": list_id}
     except Exception as exc:
-        print(f"[extension] delete_list failed: {exc}", flush=True)
-        return {"status": "error", "reason": str(exc)}
+        return {"status": "error", "reason": log_failure("delete_list_failed", exc)}
 
 @router.get("/api/extension/lists-needing-scrape")
 def extension_lists_needing_scrape(
@@ -223,8 +222,7 @@ def extension_lists_needing_scrape(
     try:
         rows = app_module.store.get_underscraped_lists(limit=limit, min_coverage=min_coverage)
     except Exception as exc:
-        print(f"[extension] lists-needing-scrape failed: {exc}", flush=True)
-        return {"status": "error", "lists": [], "reason": str(exc)}
+        return {"status": "error", "lists": [], "reason": log_failure("underscraped_lookup_failed", exc)}
 
     out = []
     for row in rows:
@@ -279,7 +277,7 @@ async def extension_batch_list_movies(
         else:
             app_module.store.add_list_memberships(payload.list_id, payload.slugs)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail={"code": "membership_write_failed", "reason": str(exc)}) from exc
+        raise internal_error("membership_write_failed", exc) from exc
 
     try:
         count = len(app_module.store.get_list_memberships(payload.list_id))

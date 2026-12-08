@@ -100,14 +100,26 @@ async def add_security_headers(request: Request, call_next):
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
-    """Enhanced error responses with request context."""
+    """Error envelope: top-level code/message plus the original detail.
+
+    The web client reads ``detail.code``/``detail.reason``; scripts read ``code``.
+    """
+    if isinstance(exc.detail, dict):
+        detail = dict(exc.detail)
+        code = str(detail.get("code", "http_error"))
+        message = str(detail.get("message") or detail.get("reason") or code)
+    else:
+        code = "http_error"
+        message = str(exc.detail)
+        detail = {"code": code, "reason": message}
     return JSONResponse(
         status_code=exc.status_code,
         headers=exc.headers,
         content={
             "status": "error",
-            "code": exc.detail.get("code", "http_error") if isinstance(exc.detail, dict) else "http_error",
-            "message": exc.detail.get("message", str(exc.detail)) if isinstance(exc.detail, dict) else str(exc.detail),
+            "code": code,
+            "message": message,
+            "detail": detail,
             "path": str(request.url.path),
         },
     )
