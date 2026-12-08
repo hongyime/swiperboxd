@@ -682,7 +682,8 @@ body {
 
 .toast {
   position: fixed;
-  bottom: 5.5rem;
+  /* Below the header, clear of the swipe action bar on every screen size. */
+  top: calc(env(safe-area-inset-top, 0px) + 4rem);
   left: 50%;
   transform: translateX(-50%);
   background: rgba(20,20,20,0.95);
@@ -694,7 +695,10 @@ body {
   backdrop-filter: blur(12px);
   z-index: 400;
   pointer-events: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  white-space: normal;
+  text-align: center;
   opacity: 1;
   transition: opacity 0.3s ease;
 }
