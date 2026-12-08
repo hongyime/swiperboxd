@@ -310,7 +310,7 @@ function parseMovieFromHtml(slug, html) {
   if (!movie.title) {
     const h1 = html.match(/<h1[^>]*class="[^"]*primaryname[^"]*"[^>]*>([\s\S]*?)<\/h1>/)
       || html.match(/<h1[^>]*class="[^"]*headline-1[^"]*"[^>]*>([\s\S]*?)<\/h1>/);
-    if (h1) movie.title = h1[1].replace(/<[^>]+>/g, "").trim();
+    if (h1) movie.title = stripTags(h1[1]);
   }
   if (!movie.synopsis) {
     const metaDesc = html.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i);
@@ -458,9 +458,6 @@ function parseMemberCount(text) {
   return Math.round(val * ({ K: 1e3, M: 1e6, B: 1e9 }[unit] || 1));
 }
 
-function stripTags(s) {
-  return (s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-}
 
 function splitEntries(html) {
   // Split into chunks starting at each "list-summary" article. Returns chunk bodies
@@ -1003,7 +1000,7 @@ async function scrapePublicList(cfg, listUrl) {
       totalPages = detectTotalPages(html) || 1;
       syncState.totalPages = totalPages;
       const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/);
-      if (titleMatch) title = titleMatch[1].replace(/&amp;/g, "&").replace(/&#039;/g, "'");
+      if (titleMatch) title = decodeEntities(titleMatch[1]);
       const countMatch = html.match(/(\d+(?:,\d{3})*)\s+films?/i);
       if (countMatch) filmCount = parseInt(countMatch[1].replace(/,/g, ""), 10);
     }
@@ -1182,10 +1179,7 @@ function collectPosterIdentifierCandidates(movieSlug, html, lbIdentifier = "") {
   const m = html.match(slugScoped);
   if (m && m[1]) {
     try {
-      const decoded = m[1]
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/&amp;/g, "&");
+      const decoded = decodeEntities(m[1]);
       const obj = JSON.parse(decoded);
       addLid(obj.lid);
       addUid(obj.uid);

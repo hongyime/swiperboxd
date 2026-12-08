@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import app as app_module
+from ..errors import internal_error
 from ..store import normalize_movie_record
 
 router = APIRouter()
@@ -95,7 +96,7 @@ def list_deck(
         movie_slugs = app_module.store.get_list_memberships(list_id)
     except Exception as exc:
         print(f"[deck] get_list_memberships failed: {exc}", flush=True)
-        raise HTTPException(status_code=500, detail={"code": "store_error", "reason": str(exc)})
+        raise internal_error("store_error", exc) from exc
 
     uid, watchlist, diary, exclusions = _deck_history(user_id, include_seen)
     seen = watchlist | diary | exclusions
@@ -104,7 +105,7 @@ def list_deck(
         movies = app_module.store.get_deck_movies(list_id, seen, sample_size=200)
     except Exception as exc:
         print(f"[deck] failed to load deck movies from store: {exc}", flush=True)
-        raise HTTPException(status_code=500, detail={"code": "store_error", "reason": str(exc)})
+        raise internal_error("store_error", exc) from exc
 
     movies = [m for m in movies if m and m.get("slug") not in seen]
     try:
@@ -170,11 +171,7 @@ async def manual_refresh_lists(verified_user: str = Depends(app_module.verify_se
             )
         raise
     except Exception as e:
-        print(f"[lists] manual refresh error: {e}", flush=True)
-        raise HTTPException(
-            status_code=500,
-            detail={"code": "refresh_failed", "reason": str(e)}
-        )
+        raise internal_error("refresh_failed", e) from e
 
 @router.get("/discovery/deck")
 async def get_discovery_deck(

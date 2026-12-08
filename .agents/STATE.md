@@ -1,5 +1,28 @@
 # Current work
 
+## 2026-12-09 — open items closed, security fixes
+
+- Config sync: sourcerepo PR hongyime/sourcerepo#73 adds `no-config-sync` to this
+  repo (plus an accurate description/homepage); #236/#247/#248 closed.
+- API: unexpected exceptions are logged and clients get a stable code plus a generic
+  reason (`src/api/errors.py`); the user's own ingest error is still shown. The error
+  envelope now carries `detail`, which the web client always read (it showed only
+  "HTTP 500" before), and `message` is no longer a dict repr.
+- Extension: shared `stripTags`/`decodeEntities` in `extension/common.js` (fixed
+  `&amp;#039;` double-decoding); dead `toCssUrl` removed from the web app.
+- Workflows: keepalive gets `permissions: {}`; heartbeat write scope moved to its job.
+  `codeql.yml` re-enabled (it was disabled manually; no CodeQL scan since 2026-08-05).
+  Seven Semgrep alerts dismissed as verified false positives with reasons.
+- Mutation: mutmut works again (could not reproduce the 2026-12-06 failure; stale
+  bytecode suspected) — 51/51 killed after removing equivalent `"utf-8"` arguments
+  and a dead `isfinite` branch; CI now fails on any survivor. Stryker 73.41%
+  (common.js 100%), break raised to 71.
+- Mobile toast moved under the header (it covered the action bar); baselines updated.
+- README rewritten: what Swiperboxd is, who it is for, how it works, test gates.
+- Open: Scorecard hygiene alerts (hash-pinned pip installs, fuzzing, CII badge,
+  branch-protection review count) left open on purpose. Fresh CodeQL results arrive
+  after the next merge to main.
+
 ## 2026-12-06 — backlog cleared, testing gates enforced
 
 Spec: `.agents/handoffs/spec-backlog-20261206.md`.

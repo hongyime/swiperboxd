@@ -326,6 +326,23 @@ def test_list_deck_returns_movies():
     assert payload["results"]
 
 
+def test_store_failure_does_not_leak_exception_text(monkeypatch):
+    import src.api.app as app_module
+
+    _seed_official_best_picture()
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("postgres://secret-host:5432 relation list_memberships missing")
+
+    monkeypatch.setattr(app_module.store, "get_list_memberships", boom)
+    response = client.get("/lists/official-best-picture/deck", params={"user_id": "list-user"})
+    assert response.status_code == 500
+    detail = response.json()["detail"]
+    assert detail["code"] == "store_error"
+    assert "secret-host" not in response.text
+    assert "list_memberships" not in detail["reason"]
+
+
 def test_discovery_deck_tolerates_invalid_movie_records(monkeypatch):
     import src.api.app as app_module
 
@@ -503,3 +520,12 @@ def test_resilience_helpers():
     assert should_trigger_proxy_fallback(403)
     assert not should_trigger_proxy_fallback(500)
     assert exponential_backoff_seconds(2, jitter=False) == 2.0
+
+
+def test_error_envelope_exposes_detail_for_web_client():
+    response = client.get("/lists/does-not-exist/deck", params={"user_id": "list-user"})
+    assert response.status_code == 404
+    payload = response.json()
+    assert payload["code"] == "list_not_found"
+    assert payload["detail"]["code"] == "list_not_found"
+    assert not payload["message"].startswith("{")

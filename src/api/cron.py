@@ -10,6 +10,7 @@ from typing import Literal
 
 from .providers.letterboxd import HttpLetterboxdScraper
 from .security import decrypt_session_cookie
+from .errors import internal_error
 
 router = APIRouter()
 
@@ -117,17 +118,9 @@ async def refresh_lists_cron(
                 "message": "Letterboxd rate limiting - cached data returned"
             }
         else:
-            print(f"[cron] Scraper error: {error_msg}", flush=True)
-            raise HTTPException(
-                status_code=500,
-                detail={"code": "scraper_failed", "reason": error_msg}
-            )
+            raise internal_error("scraper_failed", e) from e
     except Exception as e:
-        print(f"[cron] Unexpected error: {e}", flush=True)
-        raise HTTPException(
-            status_code=500,
-            detail={"code": "internal_error", "reason": str(e)}
-        )
+        raise internal_error("internal_error", e) from e
 
 
 @router.get("/health")
@@ -178,7 +171,7 @@ async def sync_users_cron(
         sessions = store.get_all_user_sessions()
     except Exception as exc:
         print(f"[cron/sync-users] failed to load sessions: {exc}", flush=True)
-        raise HTTPException(status_code=500, detail={"code": "sessions_unavailable", "reason": str(exc)})
+        raise internal_error("sessions_unavailable", exc) from exc
 
     if sessions:
         sessions.sort(key=lambda entry: entry.get("user_id") or entry.get("username") or "")

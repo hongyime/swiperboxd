@@ -5,6 +5,9 @@ on:
     - cron: "0 8 * * *" # Every day at 08:00 UTC — within 7-day pause window
   workflow_dispatch:
 
+# Talks only to Supabase with its own secret; needs no GitHub token scope.
+permissions: {}
+
 jobs:
   keepalive:
     name: DB transaction keepalive

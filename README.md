@@ -1,6 +1,15 @@
-# Movie Discovery Platform
+# Swiperboxd
 
-A serverless movie discovery application that transforms Letterboxd community lists into an interactive, swipe-based interface. Built with FastAPI, deployed on Vercel, with a Chrome extension for browser-based sync.
+**Swipe through Letterboxd lists to find films you haven't seen yet.**
+
+Swiperboxd turns Letterboxd community and official lists into a card deck. Each card
+is one film you have not already watched or added to your watchlist; swipe right to
+add it to your watchlist, up to log it as watched, left to skip it. Your choices are
+saved to Swiperboxd and, with the Chrome extension, written back to Letterboxd.
+
+Live at <https://swiperboxd.vercel.app> (also <https://swiperboxd.hong-yi.me>).
+Built with FastAPI on Vercel, Supabase (Postgres) for storage, a vanilla-JS web app
+and a Chrome (Manifest V3) extension.
 
 ---
 
@@ -21,13 +30,30 @@ A serverless movie discovery application that transforms Letterboxd community li
 
 ## Overview
 
-This application provides a Tinder-like swipe interface for discovering movies from Letterboxd lists. Key features:
+### Who it is for
 
-- **List-Based Discovery:** Browse movies from Letterboxd community and official lists
-- **Smart Filtering:** Automatically excludes movies you've already watched or added to your watchlist
-- **Genre Learning:** Learns your preferences and prioritizes similar movies
-- **Browser-Based Sync:** Chrome extension syncs your Letterboxd history directly from your browser
-- **Serverless Architecture:** Deployed on Vercel with scheduled cron jobs for data freshness
+Letterboxd users with long watchlists and lots of lists to get through, who want a
+fast way to decide what to watch next without re-seeing films they have already
+logged.
+
+### How it works
+
+1. **Connect.** Enter your Letterboxd username. The app creates a public session and
+   reads your public diary and watchlist from Letterboxd RSS in the background, so
+   the deck is usable immediately. No password or cookie is needed for this mode.
+2. **Optionally import or sync more.** Drop your Letterboxd export (`.zip` or `.csv`)
+   onto the setup screen, or install the Chrome extension: it reads your full history
+   using your own logged-in Letterboxd tab and keeps both sides in sync every six hours.
+3. **Pick a list and swipe.** Choose any list from the catalog. Films already in your
+   diary, watchlist or skipped set are filtered out before the deck is built.
+   - **Right / →** add to watchlist · **Up / ↑** log as watched ·
+     **Left / ←** skip (hidden from future decks) · **Space** flip for details
+4. **Write-back.** Swipes are saved to Swiperboxd. If the extension is connected it
+   replays them to Letterboxd from your browser, so your Letterboxd account stays the
+   source of truth. Watchlist adds also teach the app which genres you prefer.
+
+Scheduled Vercel cron jobs refresh the list catalog and keep the Supabase project
+active; the extension does the per-user scraping so Vercel's IPs are not blocked.
 
 **Tech Stack:**
 - Backend: FastAPI (Python 3.11+)
@@ -216,11 +242,11 @@ The application will be available at `http://localhost:8000`
    http://localhost:8000
    ```
 
-2. **Authenticate:**
-   - Log in to [letterboxd.com](https://letterboxd.com) in your browser
-   - Open DevTools → Application → Cookies
-   - Copy the value of `letterboxd.user.CURRENT`
-   - Enter your Letterboxd username and paste the cookie value in the login form
+2. **Connect:**
+   - Enter your Letterboxd username and click connect (public mode: reads your
+     public diary and watchlist; nothing to paste).
+   - Optional: import your Letterboxd export (`.zip`/`.csv`) from the setup screen
+     or the header menu, or use the Chrome extension for full two-way sync.
 
 3. **Browse Lists:**
    - Click the list dropdown to see available Letterboxd lists
@@ -229,7 +255,7 @@ The application will be available at `http://localhost:8000`
 
 4. **Swipe Movies:**
    - **Swipe Right / →:** Add to watchlist
-   - **Swipe Left / ←:** Dismiss (24h suppression)
+   - **Swipe Left / ←:** Skip (excluded from future decks)
    - **Swipe Up / ↑:** Log as watched
    - **Space:** Flip card to see details
 
@@ -304,6 +330,18 @@ pytest tests/test_api.py -q
 ```bash
 pytest tests/ --cov=src --cov-report=html
 ```
+
+### Test Layers and Gates
+
+| Layer | Command | Gate in CI (Build) |
+|---|---|---|
+| Python unit, API, contract, E2E | `pytest tests -q` | must pass; coverage `--cov-fail-under=62` |
+| JS unit + properties | `npm run test:web` | must pass; line/branch/function coverage floors |
+| Python mutation (security, backoff) | `npm run test:mutation:py` | zero surviving mutants |
+| JS mutation (web state, extension helpers) | `npm run test:mutation` | Stryker `break` threshold (local; ~5 min) |
+| Visual + accessibility (desktop, mobile, dark) | `npm run test:a11y` | local; regenerate with `SWIPER_UPDATE_BASELINES=1` |
+| Load (local only) | `npm run test:load -- --host http://localhost:8000` | none; never point at production |
+| Real Postgres migrations | `pytest tests/test_migrations_postgres.py` | runs when Docker is available |
 
 ### Test Configuration
 
