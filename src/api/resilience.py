@@ -10,8 +10,6 @@ def exponential_backoff_seconds(attempt: int, base: float = 0.5, cap: float = 30
         value = min(cap, math.ldexp(base, exponent))
     except (OverflowError, ValueError, TypeError):
         value = cap
-    if not math.isfinite(value):
-        value = cap
     if not jitter:
         return value
     return value * (0.5 + random.random() * 0.5)  # nosec B311

@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import math
 import time
 from pathlib import Path
 
@@ -61,6 +62,22 @@ def test_backoff_jitter_stays_inside_half_to_full_value(monkeypatch):
     monkeypatch.setattr("api.resilience.random.random", lambda: 0.5)
     assert exponential_backoff_seconds(2, base=0.5, jitter=True) == 1.5
     assert exponential_backoff_seconds(2, base=0.5, cap=1.0, jitter=True) <= 1.0
+
+
+def test_session_token_roundtrip_within_ttl():
+    payload = '{"u":"alice","c":"cookie"}'
+    token = encrypt_session_cookie(payload, KEY)
+    assert decrypt_session_token(token, KEY) == payload
+    assert decrypt_session_token(token, KEY, ttl_seconds=60) == payload
+
+
+def test_backoff_applies_jitter_by_default(monkeypatch):
+    monkeypatch.setattr("api.resilience.random.random", lambda: 0.0)
+    assert exponential_backoff_seconds(2, base=0.5) == 1.0
+
+
+def test_backoff_clamps_exponent_at_64_under_a_large_cap():
+    assert exponential_backoff_seconds(1000, base=0.5, cap=1e30, jitter=False) == math.ldexp(0.5, 64)
 
 
 def test_should_trigger_proxy_fallback():
