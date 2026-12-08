@@ -367,6 +367,14 @@ async def submit_swipe_action(
 
     return {"status": "accepted", "action": payload.action, "movie_slug": payload.movie_slug}
 
+def _cookie_rejection_reason(exc: Exception) -> str:
+    """Client-safe reason for a rejected Letterboxd cookie (no raw exception text)."""
+    raw = str(exc)
+    if "all_tiers_failed" in raw or "network_error" in raw:
+        return "proxy_unavailable: Letterboxd could not be reached to verify the cookie."
+    return "Letterboxd did not accept this session cookie."
+
+
 @router.post("/api/extension/register", response_model=ExtensionRegisterResponse)
 def extension_register(payload: ExtensionRegisterRequest, request: Request):
     """Self-register an extension install using the user's Letterboxd cookie.
@@ -389,15 +397,10 @@ def extension_register(payload: ExtensionRegisterRequest, request: Request):
     try:
         app_module._validate_letterboxd_session("", payload.letterboxd_session_cookie, fetch=fetcher)
     except Exception as exc:
-        raw = str(exc)
         log_failure("invalid_letterboxd_cookie", exc)
-        if "all_tiers_failed" in raw or "network_error" in raw:
-            reason = "proxy_unavailable: Letterboxd could not be reached to verify the cookie."
-        else:
-            reason = "Letterboxd did not accept this session cookie."
         raise HTTPException(
             status_code=401,
-            detail={"code": "invalid_letterboxd_cookie", "reason": reason},
+            detail={"code": "invalid_letterboxd_cookie", "reason": _cookie_rejection_reason(exc)},
         ) from exc
 
     username = app_module._extract_username_from_cookie(payload.letterboxd_session_cookie, fetch=fetcher)
