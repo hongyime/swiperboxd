@@ -35,10 +35,6 @@ function buildPosterVariants(url) {
   return { display, backdrop, srcset };
 }
 
-function toCssUrl(value) {
-  return `url("${String(value || '').replace(/"/g, '\\"')}")`;
-}
-
 // ==================== STATE ====================
 
 const state = {

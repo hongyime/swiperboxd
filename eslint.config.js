@@ -15,6 +15,8 @@ export default [
         chrome: "readonly",
         importScripts: "readonly",
         normalizeApiBase: "readonly",
+        stripTags: "readonly",
+        decodeEntities: "readonly",
       },
     },
     rules: {
