@@ -10,7 +10,7 @@ from typing import Literal
 
 from .providers.letterboxd import HttpLetterboxdScraper
 from .security import decrypt_session_cookie
-from .errors import internal_error
+from .errors import internal_error, log_failure
 
 router = APIRouter()
 
@@ -201,7 +201,8 @@ async def sync_users_cron(
             user_stats["errors"].extend(result.get("errors") or [])
             print(f"  watchlist: scraped={len(slugs)} added={user_stats['watchlist']}", flush=True)
         except Exception as exc:
-            user_stats["errors"].append(f"watchlist fetch: {type(exc).__name__}: {exc}")
+            log_failure("cron_watchlist_fetch", exc)
+            user_stats["errors"].append(f"watchlist fetch: {type(exc).__name__}")
             print(f"  watchlist failed: {exc}", flush=True)
 
         try:
@@ -211,7 +212,8 @@ async def sync_users_cron(
             user_stats["errors"].extend(result.get("errors") or [])
             print(f"  diary: scraped={len(slugs)} added={user_stats['diary']}", flush=True)
         except Exception as exc:
-            user_stats["errors"].append(f"diary fetch: {type(exc).__name__}: {exc}")
+            log_failure("cron_diary_fetch", exc)
+            user_stats["errors"].append(f"diary fetch: {type(exc).__name__}")
             print(f"  diary failed: {exc}", flush=True)
 
         per_user.append(user_stats)
