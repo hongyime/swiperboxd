@@ -57,6 +57,8 @@ jobs:
           if [ -n "$survivors" ]; then echo "$survivors"; exit 1; fi
       - name: Install Chromium for isolated browser fixtures
         run: python -m playwright install --with-deps chromium
+      - name: Test visual and accessibility surfaces
+        run: python tests/visual_a11y.py
       - name: Test real browser refresh behavior with synthetic APIs
         run: python tests/browser_refresh.py
       - name: Compile application and Vercel entrypoint
