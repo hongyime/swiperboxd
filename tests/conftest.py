@@ -27,20 +27,24 @@ for name in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "REDIS_URL", "QSTASH_U
     os.environ[name] = ""
 
 
+def _allow_connection(address, sock_family):
+    if isinstance(address, tuple):
+        try:
+            host = ip_address(address[0])
+            if host.is_loopback or (LIVE_SUPABASE and address[0] in SUPABASE_IPS):
+                return True
+        except ValueError:
+            pass
+    return sock_family == getattr(socket, "AF_UNIX", None)
+
+
 @pytest.fixture(autouse=True)
 def no_live_network(monkeypatch):
     def guarded(original):
         def connect(sock, address, *args, **kwargs):
             # Windows asyncio implements its internal wake-up socketpair over
             # loopback. Keep that local IPC working while rejecting remote IO.
-            if isinstance(address, tuple):
-                try:
-                    host = ip_address(address[0])
-                    if host.is_loopback or (LIVE_SUPABASE and address[0] in SUPABASE_IPS):
-                        return original(sock, address, *args, **kwargs)
-                except ValueError:
-                    pass
-            elif sock.family == getattr(socket, "AF_UNIX", None):
+            if _allow_connection(address, sock.family):
                 return original(sock, address, *args, **kwargs)
             raise AssertionError("Mock external services in automated tests; remote sockets are disabled")
         return connect
