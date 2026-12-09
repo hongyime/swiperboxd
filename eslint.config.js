@@ -14,15 +14,31 @@ export default [
         ...globals.node,
         chrome: "readonly",
         importScripts: "readonly",
+      },
+    },
+    rules: {
+      "no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
+      ],
+      "no-empty": "off",
+      "no-useless-escape": "off",
+    },
+  },
+  {
+    // Extension files are classic scripts loaded via importScripts; `/* exported */`
+    // marks helpers consumed by the other scripts.
+    files: ["extension/**/*.js"],
+    languageOptions: { sourceType: "script" },
+  },
+  {
+    files: ["extension/background.js", "extension/popup.js"],
+    languageOptions: {
+      globals: {
         normalizeApiBase: "readonly",
         stripTags: "readonly",
         decodeEntities: "readonly",
       },
-    },
-    rules: {
-      "no-unused-vars": "warn",
-      "no-empty": "off",
-      "no-useless-escape": "off",
     },
   },
 ];

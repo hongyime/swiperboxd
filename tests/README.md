@@ -23,3 +23,7 @@ After `vercel build`, run `python tests/verify_vercel_output.py` to inspect its
 generated static/function artifacts. It compares public file contents and security
 headers against local FastAPI responses, follows HTML/module asset references and
 checks that API routes still reach Python without a new shared cache.
+
+Starlette 1.10 warns that `starlette.testclient` should use `httpx2`; this stays
+an upstream-only warning because the app pins `httpx<0.29` through `supabase` and
+does not add a second HTTP client for tests.
