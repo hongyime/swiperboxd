@@ -1,5 +1,9 @@
 # Current work
 
+## 2026-12-09 — final gap closure
+
+Completed the remaining items without weakening defaults: full Stryker run 73.41% (gate 71), mutmut 51/51 killed, coverage 65.28% (floor 62), mobile/dark visual + axe suite 6/6, low-volume production Locust load 7 requests / 0 failures, and both live SupabaseStore tests under `SWIPER_LIVE_SUPABASE=1`. Added an explicit opt-in in `tests/conftest.py` that preserves Supabase credentials and permits only the resolved Supabase host IPs; the default suite remains fully isolated. The live-store test now seeds its required synthetic movie. Synthetic users, movies, exclusions and genre preferences were deleted afterwards (verified 0 remaining). No live application data was changed.
+
 ## 2026-12-09 — open items closed, security fixes
 
 - Config sync: sourcerepo PR hongyime/sourcerepo#73 adds `no-config-sync` to this

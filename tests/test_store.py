@@ -8,9 +8,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-# Ensure we use InMemoryStore for testing
-os.environ.pop("SUPABASE_URL", None)
-os.environ.pop("SUPABASE_SERVICE_ROLE_KEY", None)
+if os.getenv("SWIPER_LIVE_SUPABASE") != "1":
+    os.environ.pop("SUPABASE_URL", None)
+    os.environ.pop("SUPABASE_SERVICE_ROLE_KEY", None)
 
 from src.api.store import InMemoryStore
 
@@ -294,6 +294,8 @@ def test_supabase_store_basic_operations():
     from src.api.store import SupabaseStore
 
     store = SupabaseStore()
+
+    store.upsert_movie({"slug": "test-film-1", "title": "Seeded Test Film"})
 
     # Test exclusions
     user_id = "test-user-integration"
