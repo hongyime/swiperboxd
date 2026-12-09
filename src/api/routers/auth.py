@@ -69,13 +69,13 @@ def favicon():
 @router.get("/web/{path:path}")
 def web_assets(path: str):
     # Resolve and verify the path stays within the web directory
-    web_root = app_module._WEB_DIR.resolve()
-    target = (web_root / path).resolve()
-    # is_relative_to compares path components; a string prefix check would also
-    # accept sibling directories such as "web-private".
-    if not target.is_relative_to(web_root) or not target.is_file():
+    web_root = os.path.realpath(app_module._WEB_DIR)
+    target = os.path.realpath(os.path.join(web_root, path))
+    # The trailing separator matters: a bare prefix check would also accept
+    # sibling directories such as "web-private".
+    if not target.startswith(web_root + os.sep) or not os.path.isfile(target):
         raise HTTPException(status_code=404)
-    return FileResponse(str(target))
+    return FileResponse(target)
 
 @router.get("/users/{username}/sync-status")
 def user_sync_status(username: str, verified_user: str = Depends(app_module.verify_extension_user)):
