@@ -335,7 +335,7 @@ pytest tests/ --cov=src --cov-report=html
 
 | Layer | Command | Gate in CI (Build) |
 |---|---|---|
-| Python unit, API, contract, E2E | `pytest tests -q` | must pass; coverage `--cov-fail-under=62` |
+| Python unit, API, contract, E2E | `pytest tests -q` | must pass; coverage `--cov-fail-under=78` |
 | JS unit + properties | `npm run test:web` | must pass; line/branch/function coverage floors |
 | Python mutation (security, backoff) | `npm run test:mutation:py` | zero surviving mutants |
 | JS mutation (web state, extension helpers) | `npm run test:mutation` | Stryker `break` threshold (local; ~5 min) |
