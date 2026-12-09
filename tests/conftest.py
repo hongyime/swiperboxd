@@ -27,14 +27,28 @@ for name in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "REDIS_URL", "QSTASH_U
     os.environ[name] = ""
 
 
+def _is_loopback(value):
+    try:
+        return ip_address(value).is_loopback
+    except ValueError:
+        return False
+
+
+def _is_supabase_ip(value):
+    if not LIVE_SUPABASE:
+        return False
+    return value in SUPABASE_IPS
+
+
+def _is_allowed_ip(value):
+    if _is_loopback(value):
+        return True
+    return _is_supabase_ip(value)
+
+
 def _allow_connection(address, sock_family):
     if isinstance(address, tuple):
-        try:
-            host = ip_address(address[0])
-            if host.is_loopback or (LIVE_SUPABASE and address[0] in SUPABASE_IPS):
-                return True
-        except ValueError:
-            pass
+        return _is_allowed_ip(address[0])
     return sock_family == getattr(socket, "AF_UNIX", None)
 
 
