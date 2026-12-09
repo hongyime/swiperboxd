@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-09: Added an explicit `SWIPER_LIVE_SUPABASE=1` opt-in for the two live SupabaseStore tests. Default suites still strip credentials and block remote sockets; opt-in resolves and allows only Supabase host IPs. Live tests passed after seeding the FK-required synthetic movie; all synthetic rows were deleted and counted as zero afterwards. Verified full Stryker 73.41%, mutmut 51/51, coverage 65.28%, mobile/dark a11y 6/6, and a 7-request read-only production load sample without failures.
+
 - 2026-11-14: Use the existing membership batch APIs in the filter pipeline and one `genre_preferences` upsert per swipe; collapse duplicate genre labels to their accumulated score and retain best-effort logging on a single batch failure.
 
 - 2026-11-12: Persist Supabase ingest progress and errors in `user_throttle` via migration 006; scheduled cron intentionally handles one user/one page and one metadata item, while the extension owns multi-page list scraping to avoid serverless timeouts and partial-list replacement.
