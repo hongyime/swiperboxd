@@ -66,5 +66,5 @@ pytest_add_cli_args_test_selection = ["tests/test_mutmut.py"]
 use_git_change_detection = false
 
 [tool.coverage.report]
-# Floor sits just under measured coverage (64% on 2026-12-06); raise it as tests grow.
-fail_under = 62
+# Floor sits just under measured coverage (79% on 2026-12-09); raise it as tests grow.
+fail_under = 78

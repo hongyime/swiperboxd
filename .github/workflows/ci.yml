@@ -34,16 +34,16 @@ jobs:
           cache: npm
       - name: Install application and fixture-test dependencies
         run: |
-          python -m pip install -r requirements.txt
+          python -m pip install --require-hashes -r requirements-ci.txt
           npm ci
+      - name: Verify hash-pinned requirements are current
+        run: python scripts/check_requirements_pins.py
       - name: Verify dependency compatibility
         run: python -m pip check
       - name: Test Python API and browser state with synthetic data
         run: npm test
       - name: Measure Python test coverage
-        run: |
-          python -m pip install pytest-cov
-          python -m pytest tests -q --cov=src --cov-report=term-missing --cov-fail-under=62
+        run: python -m pytest tests -q --cov=src --cov-report=term-missing --cov-fail-under=78
       - name: Measure web test coverage
         run: >-
           node --test --experimental-test-coverage
@@ -52,7 +52,6 @@ jobs:
       - name: Mutation-test security and backoff helpers
         # ~51 mutants, a few seconds. Fails if any mutant survives.
         run: |
-          python -m pip install "mutmut==3.9.0"
           mutmut run
           survivors="$(mutmut results)"
           if [ -n "$survivors" ]; then echo "$survivors"; exit 1; fi

@@ -1,3 +1,4 @@
+/* exported normalizeApiBase, stripTags, decodeEntities */
 // Shared extension helpers used by background + popup.
 
 function normalizeApiBase(raw, fallbackBase = "https://swiperboxd.vercel.app") {
