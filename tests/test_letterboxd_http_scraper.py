@@ -185,8 +185,8 @@ def test_fetch_retries_transport_errors(monkeypatch, error):
     assert proxy.successes == ["direct"]
 
 
-def _install_login_client(monkeypatch, page_text, response, cookie=None, calls=None):
-    calls = calls if calls is not None else []
+def _install_login_client(monkeypatch, page_text, response, cookie=None):
+    calls = []
 
     class Cookies:
         def get(self, key, default=None):
