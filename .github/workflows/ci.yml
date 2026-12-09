@@ -43,7 +43,7 @@ jobs:
       - name: Test Python API and browser state with synthetic data
         run: npm test
       - name: Measure Python test coverage
-        run: python -m pytest tests -q --cov=src --cov-report=term-missing --cov-fail-under=62
+        run: python -m pytest tests -q --cov=src --cov-report=term-missing --cov-fail-under=78
       - name: Measure web test coverage
         run: >-
           node --test --experimental-test-coverage
