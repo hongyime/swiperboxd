@@ -58,15 +58,7 @@ jobs:
       - name: Install Chromium for isolated browser fixtures
         run: python -m playwright install --with-deps chromium
       - name: Test visual and accessibility surfaces
-        env:
-          SWIPER_UPDATE_BASELINES: "1"
         run: python tests/visual_a11y.py
-      - name: Upload regenerated visual baselines
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: a11y-baselines
-          path: tests/snapshots
       - name: Test real browser refresh behavior with synthetic APIs
         run: python tests/browser_refresh.py
       - name: Compile application and Vercel entrypoint
