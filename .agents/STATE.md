@@ -19,6 +19,10 @@
   (common.js 100%), break raised to 71.
 - Mobile toast moved under the header (it covered the action bar); baselines updated.
 - README rewritten: what Swiperboxd is, who it is for, how it works, test gates.
+- Fresh CodeQL (first scan since August) found a real path-containment bug: `/web/{path}`
+  used a string prefix check that accepted sibling dirs (`web-private`); now
+  `is_relative_to` + file check. Remaining exception text in ingest sync stats, store
+  batch errors and cron per-user stats replaced with codes.
 - Open: Scorecard hygiene alerts (hash-pinned pip installs, fuzzing, CII badge,
   branch-protection review count) left open on purpose. Fresh CodeQL results arrive
   after the next merge to main.

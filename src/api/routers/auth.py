@@ -69,10 +69,13 @@ def favicon():
 @router.get("/web/{path:path}")
 def web_assets(path: str):
     # Resolve and verify the path stays within the web directory
-    target = (app_module._WEB_DIR / path).resolve()
-    if not str(target).startswith(str(app_module._WEB_DIR.resolve())):
+    web_root = os.path.realpath(app_module._WEB_DIR)
+    target = os.path.realpath(os.path.join(web_root, path))
+    # The trailing separator matters: a bare prefix check would also accept
+    # sibling directories such as "web-private".
+    if not target.startswith(web_root + os.sep) or not os.path.isfile(target):
         raise HTTPException(status_code=404)
-    return FileResponse(str(target))
+    return FileResponse(target)
 
 @router.get("/users/{username}/sync-status")
 def user_sync_status(username: str, verified_user: str = Depends(app_module.verify_extension_user)):
@@ -266,7 +269,7 @@ async def start_ingest(
             print(f"[ingest] Vercel inline sync error: {type(exc).__name__}: {exc}", flush=True)
             app_module.store.set_ingest_error(payload.user_id, {"code": "ingest_worker_failed", "reason": str(exc)})
             app_module.store.set_ingest_progress(payload.user_id, -1)
-            sync_stats["errors"].append(str(exc))
+            sync_stats["errors"].append(log_failure("ingest_worker_failed", exc))
         finally:
             app_module.store.release_ingest(payload.user_id)
 

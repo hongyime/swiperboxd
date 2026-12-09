@@ -1263,7 +1263,7 @@ class SupabaseStore:
                 ).execute()
             added = len(valid_slugs)
         except Exception as e:
-            errors.append(f"bulk_insert_failed: {e}")
+            errors.append("bulk_insert_failed")
             print(f"[store] batch_add_{table} error: {e}", flush=True)
             
         print(

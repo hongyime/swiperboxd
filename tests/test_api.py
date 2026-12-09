@@ -529,3 +529,21 @@ def test_error_envelope_exposes_detail_for_web_client():
     assert payload["code"] == "list_not_found"
     assert payload["detail"]["code"] == "list_not_found"
     assert not payload["message"].startswith("{")
+
+
+def test_web_assets_reject_sibling_prefix_and_traversal(tmp_path, monkeypatch):
+    import src.api.app as app_module
+
+    web = tmp_path / "web"
+    web.mkdir()
+    (web / "app.js").write_text("ok")
+    sibling = tmp_path / "web-private"
+    sibling.mkdir()
+    (sibling / "secret.txt").write_text("TOP-SECRET-CONTENT")
+    monkeypatch.setattr(app_module, "_WEB_DIR", web)
+
+    assert client.get("/web/app.js").text == "ok"
+    for path in ("/web/../web-private/secret.txt", "/web/%2e%2e/web-private/secret.txt", "/web/missing.js"):
+        response = client.get(path)
+        assert response.status_code == 404, path
+        assert "TOP-SECRET-CONTENT" not in response.text
