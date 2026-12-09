@@ -1123,7 +1123,7 @@ function extractFilmIdFromHtml(movieSlug, html) {
   return generic && generic[1] ? generic[1] : "";
 }
 
-function collectFilmIdCandidates(movieSlug, html, lbIdentifier = "") {
+function collectFilmIdCandidates(movieSlug, html) {
   const candidates = [];
   const seen = new Set();
 
@@ -1318,7 +1318,7 @@ function summarizeAttempt(attempts) {
 }
 
 // One page-1 check only; a slug that lands off page 1 is trusted by the caller's 2xx.
-async function verifyWatchlistContainsSlug(username, movieSlug, opts = {}) {
+async function verifyWatchlistContainsSlug(username, movieSlug) {
   if (!username) return { verified: false, reason: "no_username" };
   const path = `/${encodeURIComponent(username)}/watchlist/`;
   let html;
@@ -1376,7 +1376,7 @@ async function writeToLetterboxd(action, movieSlug) {
   const csrf = extractRealCsrfFromHtml(html);
   if (!csrf) throw new Error("CSRF token not found — sign in to Letterboxd again and retry.");
 
-  const filmIdCandidates = collectFilmIdCandidates(movieSlug, html, lbIdentifier);
+  const filmIdCandidates = collectFilmIdCandidates(movieSlug, html);
   const posterIdentifiers = collectPosterIdentifierCandidates(movieSlug, html, lbIdentifier);
   const filmId = filmIdCandidates[0] || "";
   const signedIn = isSignedInFilmHtml(html);

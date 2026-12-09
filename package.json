@@ -15,7 +15,7 @@
     "test:mutation": "stryker run",
     "test:bench": "SWIPER_BENCHMARK=1 python -m pytest tests/test_benchmarks.py -q --benchmark-min-rounds=1 --benchmark-warmup=off",
     "test:load": "locust -f tests/load/locustfile.py --headless",
-    "lint:js": "eslint src/web extension tests/*.test.js",
+    "lint:js": "eslint --max-warnings 0 src/web extension tests/*.test.js",
     "start": "uvicorn src.api.app:app --host 0.0.0.0 --port 8000",
     "test:mutation:dry": "stryker run --dryRunOnly",
     "test:mutation:py": "mutmut run && test -z \"$(mutmut results)\""
