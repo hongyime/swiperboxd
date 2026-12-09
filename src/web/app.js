@@ -773,7 +773,6 @@ function applyWriteAccess() {
   const watchlistBtn = $('#btn-watchlist');
   const logBtn = $('#btn-log');
   const syncReason = 'Sync your Letterboxd data via the extension first to enable saving';
-  const browseReason = 'Browse-only mode is active, so watchlist/log are disabled';
   const writeEnabled = state.hasSynced && state.syncStatusKnown;
 
   watchlistBtn.disabled = !writeEnabled;
@@ -896,7 +895,7 @@ function loadLists() {
         if (!current()) return;
         state.hasSynced = status.has_synced === true;
         state.syncStatusKnown = true;
-      } catch (err) {
+      } catch {
         if (!current()) return;
         state.syncStatusKnown = false;
         setCrossSyncBadge('error', 'Sync status unavailable');
