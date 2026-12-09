@@ -704,7 +704,7 @@ uvicorn src.api.app:app --log-level debug
 Run `npm test` for the web state tests and Python suite (`tests/`). The API
 tests use synthetic data, disable dotenv loading, and block remote socket
 connections; they do not require database credentials or a scraper session.
-The same suite runs in the Swiperboxd Tests workflow for source changes.
+The same suite is the required Build check on every pull request.
 
 The runtime pin and package minimum use `cryptography` 50.0.1, including the fix
 for [GHSA-g6cj-pr64-35w5](https://github.com/pyca/cryptography/security/advisories/GHSA-g6cj-pr64-35w5).
