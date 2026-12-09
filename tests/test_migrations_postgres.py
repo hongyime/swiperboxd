@@ -24,7 +24,7 @@ APP_TABLES = (
 @pytest.fixture(scope="module")
 def postgres():
     try:
-        from testcontainers.postgres import PostgresContainer
+        from testcontainers.community.postgres import PostgresContainer
     except ImportError:
         pytest.skip("testcontainers is not installed")
 
