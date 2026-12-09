@@ -28,12 +28,14 @@ concurrency:
 
 permissions:
   contents: read
-  security-events: write   # upload SARIF to Code Scanning
 
 jobs:
   bandit:
     name: bandit/scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # upload SARIF to Code Scanning
     # Skip Dependabot noise; also skip if no Python at all (guarded by find below)
     if: (github.actor != 'dependabot[bot]')
     steps:
