@@ -1,5 +1,9 @@
 # Current work
 
+**Next: follow `.agents/handoffs/plan-followups-20261209.md`** (T1–T10: stale branch
+cleanup, Scorecard permissions and hash pinning, ESLint warnings, coverage and
+mutation increases, visual tests in CI, README accuracy; httpx 0.29 blocked).
+
 ## 2026-12-09 — final gap closure
 
 Completed the remaining items without weakening defaults: full Stryker run 73.41% (gate 71), mutmut 51/51 killed, coverage 65.28% (floor 62), mobile/dark visual + axe suite 6/6, low-volume production Locust load 7 requests / 0 failures, and both live SupabaseStore tests under `SWIPER_LIVE_SUPABASE=1`. Added an explicit opt-in in `tests/conftest.py` that preserves Supabase credentials and permits only the resolved Supabase host IPs; the default suite remains fully isolated. The live-store test now seeds its required synthetic movie. Synthetic users, movies, exclusions and genre preferences were deleted afterwards (verified 0 remaining). No live application data was changed.
@@ -27,9 +31,7 @@ Completed the remaining items without weakening defaults: full Stryker run 73.41
   used a string prefix check that accepted sibling dirs (`web-private`); now
   `is_relative_to` + file check. Remaining exception text in ingest sync stats, store
   batch errors and cron per-user stats replaced with codes.
-- Open: Scorecard hygiene alerts (hash-pinned pip installs, fuzzing, CII badge,
-  branch-protection review count) left open on purpose. Fresh CodeQL results arrive
-  after the next merge to main.
+- Fresh CodeQL scan done; its two findings fixed in #250. Remaining items are in the follow-up plan.
 
 ## 2026-12-06 — backlog cleared, testing gates enforced
 
@@ -48,11 +50,7 @@ Spec: `.agents/handoffs/spec-backlog-20261206.md`.
   a11y run; `_parse_member_count` OverflowError fix found by Hypothesis.
 - Local load (Locust, 50 users, 60 s, InMemoryStore): 7,955 requests, 0 failures,
   ~134 req/s, median 2 ms, p95 19 ms, p99 73 ms. Not run against production.
-- Next / open: mutmut finds no tests covering mutants (mutmut 3.9.0; not caused by
-  pytest 9.2) — investigate module naming under `src/` layout. `extension/common.js`
-  has 0% mutation score (30 mutants, no tests). Mobile deck: the sync toast overlaps
-  the action buttons. sourcerepo's config sync keeps re-proposing gate removals for
-  this repo — needs an opt-out or template fix there.
+- Open items from this entry were all resolved on 2026-12-09 (see above).
 
 ## 2026-12-01 — multi-layer testing strategy
 
