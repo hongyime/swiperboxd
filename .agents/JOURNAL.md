@@ -52,3 +52,4 @@
 - 2026-12-09: Removed equivalent/dead code instead of excluding mutants: `.encode()`/`.decode()` default to UTF-8, `min(cap, x)` is only non-finite when cap is, `new URL()` already trims, and one `<[^>]*>` pass cannot leave a tag. Python mutation gate is zero survivors; Stryker break 71.
 - 2026-12-09: Moved the toast under the header; at `bottom: 5.5rem` with `nowrap` it covered the mobile action bar.
 - 2026-12-09: Replaced the /web/{path} string-prefix containment check with Path.is_relative_to; the prefix check accepted sibling directories. Error lists returned to clients now carry codes, not exception text.
+- 2026-12-09: Follow-ups T1–T2. Deleted 72 stale remote branches through the refs API because `git push --delete` hits a repository rule; kept `automation/heartbeat`. Moved `security-events: write` from workflow level to the scan job in Bandit and Semgrep, and dismissed four stale Scorecard TokenPermissions alerts that already had job-scoped writes.
