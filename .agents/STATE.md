@@ -1,8 +1,7 @@
 # Current work
 
-**Next: continue `.agents/handoffs/plan-followups-20261209.md`** (T1–T2 done;
-T3–T10: hash pinning, ESLint warnings, coverage and mutation increases, deprecation
-warnings, visual tests in CI, README accuracy; httpx 0.29 blocked).
+Follow-up plan `.agents/handoffs/plan-followups-20261209.md` is complete
+(T1–T10; PRs #253–#261). No active work; only optional backlog remains.
 
 ## 2026-12-09 — follow-up T1–T2
 
@@ -12,6 +11,27 @@ repository rule, so deletion went through the REST refs API; only `main` and
 permissions read-only and grant `security-events: write` only on the scan job.
 Stale Scorecard TokenPermissions alerts for heartbeat, keepalive and the two
 auto-merge workflows were dismissed: those already scope writes to the job.
+
+## 2026-12-09 — follow-up T3–T10
+
+- T3 (#254): `requirements-ci.txt` and `requirements-bandit.txt` are hash-pinned;
+  Build installs with `--require-hashes`, `scripts/check_requirements_pins.py`
+  fails on drift, and the unpinned `swiper-tests.yml` duplicate is gone.
+- T4 (#255): ESLint warnings cleared and made fatal.
+- T5 (#256): Python coverage floor raised to 78 (measured 79.42%); added HTTP
+  scraper and proxy-manager unit tests.
+- T6 (#258): targeted web-state tests (suppression boundary, sync queue, CSV/ZIP
+  parsing) and Stryker break raised to 87 (measured 89.18%).
+- T7 (#257): migration tests import `testcontainers.community.postgres`; the
+  Starlette TestClient warning is documented as upstream-only because
+  `supabase==2.34.1` pins `httpx<0.29`.
+- T8 (#259): Build runs `tests/visual_a11y.py` after Chromium install; the four
+  snapshots are generated on the CI runner and committed so byte comparisons match.
+- T9 (#260): README applies migrations 000–008, verifies exec_sql ACL, marks
+  `/db/migrate` development-only, records Vercel TLS termination, updates the
+  project tree, and removes the broken `pytest --watch` command.
+- T10 (#261): README notes httpx 0.29 is blocked by supabase 2.34.1; never
+  force-resolve.
 
 ## 2026-12-09 — final gap closure
 
