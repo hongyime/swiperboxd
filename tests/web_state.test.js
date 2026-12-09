@@ -191,3 +191,176 @@ test('parseLetterboxdZip returns [] for invalid input', async () => {
   assert.deepEqual(await parseLetterboxdZip(new ArrayBuffer(0)), []);
   assert.deepEqual(await parseLetterboxdZip(toArrayBuffer(Buffer.from('not a zip'))), []);
 });
+
+test('suppression store uses the default clock and expires at the boundary', () => {
+  const defaultStore = createSuppressionStore();
+  defaultStore.dismiss('default-clock');
+  assert.equal(defaultStore.isSuppressed('default-clock'), true);
+  assert.equal(defaultStore.isSuppressed('never-dismissed'), false);
+
+  const day = 24 * 60 * 60 * 1000;
+  let now = 0;
+  const store = createSuppressionStore(() => now);
+  store.dismiss('movie-1');
+  assert.equal(store.size(), 1);
+  now = day - 1;
+  assert.equal(store.isSuppressed('movie-1'), true);
+  now = day;
+  assert.equal(store.isSuppressed('movie-1'), false);
+  assert.equal(store.size(), 0);
+});
+
+test('sync queue falls back to global localStorage with the default key', () => {
+  const storage = {
+    data: new Map(),
+    getItem(key) { return this.data.has(key) ? this.data.get(key) : null; },
+    setItem(key, value) { this.data.set(key, value); },
+  };
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  try {
+    const queue = createSyncQueueStore();
+    assert.equal(queue.enqueue({ action: 'log', slug: 'dune', timestamp: 123 }), 1);
+    const raw = storage.data.get('swiperboxd.pending_lb_sync');
+    assert.ok(raw);
+    assert.equal(JSON.parse(raw)[0].timestamp, 123);
+
+    storage.data.set('swiperboxd.pending_lb_sync', 'not-json');
+    assert.equal(queue.size(), 0);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('sync queue tolerates missing storage', () => {
+  delete globalThis.localStorage;
+  const queue = createSyncQueueStore('test.no-storage');
+  assert.equal(queue.size(), 0);
+  assert.deepEqual(queue.peek(), []);
+  assert.equal(queue.enqueue({ action: 'log', slug: 'x' }), 1);
+  assert.deepEqual(queue.peek(), []);
+  queue.clear();
+});
+
+test('sync queue dedupes per action and slug, filters removals, and caps at 500', () => {
+  const storage = {
+    data: {},
+    getItem(key) { return this.data[key] || null; },
+    setItem(key, value) { this.data[key] = value; },
+  };
+  const queue = createSyncQueueStore('test.dedupe', storage);
+
+  queue.enqueue({ action: 'log', slug: 'same' });
+  queue.enqueue({ action: 'watchlist', slug: 'same' });
+  assert.equal(queue.size(), 2);
+  queue.enqueue({ action: 'log', slug: 'other' });
+  assert.equal(queue.size(), 3);
+  queue.enqueue({ action: 'log', slug: 'same' });
+  assert.equal(queue.size(), 3);
+
+  assert.equal(queue.remove('log', 'missing'), 3);
+  assert.equal(queue.remove('watchlist', 'same'), 2);
+  assert.equal(queue.remove('log', 'same'), 1);
+  assert.deepEqual(queue.peek().map(item => item.slug), ['other']);
+
+  const capped = createSyncQueueStore('test.cap', storage);
+  for (let i = 0; i < 501; i++) {
+    capped.enqueue({ action: 'log', slug: `film-${i}`, timestamp: i });
+  }
+  assert.equal(capped.size(), 500);
+});
+
+test('slugifyTitle handles empty input and hyphen-heavy titles', () => {
+  assert.equal(slugifyTitle(null), '');
+  assert.equal(slugifyTitle(0), '');
+  assert.equal(slugifyTitle('---Hello---'), 'hello');
+});
+
+test('parseLetterboxdCsv rejects non-string and single-line input', () => {
+  assert.deepEqual(parseLetterboxdCsv(null), []);
+  assert.deepEqual(parseLetterboxdCsv(123), []);
+  assert.deepEqual(parseLetterboxdCsv('   \n  '), []);
+  assert.deepEqual(parseLetterboxdCsv('Date,Name'), []);
+});
+
+test('parseLetterboxdCsv handles quoted commas, quotes, and URL headers', () => {
+  const csv = [
+    'Title,URL',
+    '"Dune, Part Two",https://example.com/not-a-film',
+    'Wrong Name,https://letterboxd.com/film/right-slug/',
+    '"Dune""Part",',
+    '',
+  ].join('\r\n');
+  assert.deepEqual(parseLetterboxdCsv(csv), ['dune-part-two', 'right-slug', 'dune-part']);
+});
+
+test('parseLetterboxdCsv supports URI headers and trims film slugs', () => {
+  const csv = 'Name,URI\nWrong,https://letterboxd.com/film/right /\n';
+  assert.deepEqual(parseLetterboxdCsv(csv), ['right']);
+});
+
+test('parseLetterboxdCsv skips rows without a uri or name', () => {
+  assert.deepEqual(parseLetterboxdCsv('Name\n,\n'), []);
+});
+
+test('parseLetterboxdZip handles short buffers and long EOCD comments', async () => {
+  assert.deepEqual(await parseLetterboxdZip(new ArrayBuffer(30)), []);
+
+  const zip = buildZip([
+    { name: 'watchlist.csv', method: 0, data: new TextEncoder().encode(WATCHLIST_CSV) },
+  ]);
+  const comment = Buffer.alloc(0xffff, 0x20);
+  zip.writeUInt16LE(comment.length, zip.length - 22 + 20);
+  const entries = await parseLetterboxdZip(toArrayBuffer(Buffer.concat([zip, comment])));
+  assert.equal(entries.length, 1);
+});
+
+test('parseLetterboxdZip skips broken central directory signatures', async () => {
+  const zip = buildZip([
+    { name: 'watchlist.csv', method: 0, data: new TextEncoder().encode(WATCHLIST_CSV) },
+  ]);
+  const centralOffset = zip.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  zip[centralOffset] = 0;
+  assert.deepEqual(await parseLetterboxdZip(toArrayBuffer(zip)), []);
+});
+
+test('parseLetterboxdZip skips broken local header signatures', async () => {
+  const zip = buildZip([
+    { name: 'watchlist.csv', method: 0, data: new TextEncoder().encode(WATCHLIST_CSV) },
+  ]);
+  zip[0] = 0;
+  assert.deepEqual(await parseLetterboxdZip(toArrayBuffer(zip)), []);
+});
+
+test('parseLetterboxdZip filters unsupported methods and non-csv names', async () => {
+  const unsupported = buildZip([
+    { name: 'watchlist.csv', method: 12, data: new TextEncoder().encode(WATCHLIST_CSV) },
+  ]);
+  assert.deepEqual(await parseLetterboxdZip(toArrayBuffer(unsupported)), []);
+
+  const suffix = buildZip([
+    { name: 'watchlist.csv.bak', method: 0, data: new TextEncoder().encode(WATCHLIST_CSV) },
+  ]);
+  assert.deepEqual(await parseLetterboxdZip(toArrayBuffer(suffix)), []);
+});
+
+test('parseLetterboxdZip rejects entries whose data exceeds the buffer', async () => {
+  const oversize = buildZip([
+    { name: 'watchlist.csv', method: 0, data: new TextEncoder().encode(WATCHLIST_CSV) },
+  ]);
+  const oversizeCentral = oversize.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  oversize.writeUInt32LE(oversize.length, oversizeCentral + 20);
+  assert.deepEqual(await parseLetterboxdZip(toArrayBuffer(oversize)), []);
+
+  const exact = buildZip([
+    { name: 'watchlist.csv', method: 0, data: new TextEncoder().encode(WATCHLIST_CSV) },
+  ]);
+  const exactCentral = exact.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  const localNameLen = exact.readUInt16LE(26);
+  exact.writeUInt32LE(exact.length - (30 + localNameLen), exactCentral + 20);
+  assert.equal((await parseLetterboxdZip(toArrayBuffer(exact))).length, 1);
+});
+
+test('parseLetterboxdZip returns [] when parsing throws', async () => {
+  const bomb = { length: { valueOf() { throw new Error('boom'); } } };
+  assert.deepEqual(await parseLetterboxdZip(bomb), []);
+});
