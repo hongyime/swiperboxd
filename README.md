@@ -537,6 +537,8 @@ This section covers what's been implemented for production stability:
 
 **Missing Letterboxd Film IDs:** Some films may not have their Letterboxd Film ID available initially. The `backfill` cron job fills these in over time.
 
+**httpx 0.29:** `requirements.txt` pins `httpx==0.28.1` because `supabase==2.34.1` requires `httpx<0.29`. Upgrade `supabase` first; do not force-resolve httpx.
+
 ---
 
 ## Project Structure
