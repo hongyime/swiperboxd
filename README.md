@@ -70,7 +70,7 @@ active; the extension does the per-user scraping so Vercel's IPs are not blocked
 
 - **Python:** 3.11 or higher
 - **pip:** Latest version
-- **Letterboxd Account:** With a valid session cookie
+- **Letterboxd Account:** A public Letterboxd profile (the extension also needs a signed-in Letterboxd tab)
 
 ### Optional (for development)
 
@@ -133,21 +133,26 @@ APP_ENV=development
 
 ### Supabase Database Setup
 
-Before running the app, initialize your Supabase database schema:
+Before running the app, initialize your Supabase database schema by applying the
+files in `db/migrations/` in numeric order (`000` through `008`):
 
 1. Go to your Supabase project dashboard
 2. Navigate to **SQL Editor**
-3. Open `db/migrations/000_init_schema.sql` from this repository
-4. Paste the contents and click **Run**
+3. Open each file in `db/migrations/` in order and click **Run**
 
-This migration creates:
-- All 8 required tables with proper constraints
-- Indexes for common query patterns
-- Row Level Security (RLS) policies (backend-only access)
-- `exec_sql()` RPC function for future migrations
+What the migrations do:
+- `000_init_schema.sql` creates the 8 tables, indexes and RLS policies. It drops
+  and recreates policies, so it is safe to re-run.
+- `001_keepalive_rpc.sql` and `008_harden_keepalive.sql` add and lock down the
+  keepalive RPC.
+- `002_revoke_exec_sql.sql` revokes `exec_sql` from `public`, `anon` and
+  `authenticated`; only `service_role` can execute it.
+- `003`–`007` add the deck sample, throttle, memberships, ingest progress and
+  discovery sample RPCs.
 
 **Note:** The RLS policies block direct browser access to tables. All data operations
-must go through the backend API endpoints using the `service_role` key.
+must go through the backend API endpoints using the `service_role` key. Do not call
+`exec_sql` from the dashboard or browser; it is reserved for server-side migrations.
 
 ---
 
@@ -191,7 +196,7 @@ pip install -e ".[dev]"
 
 This installs:
 - Core dependencies: FastAPI, uvicorn, httpx, beautifulsoup4, supabase, cryptography, etc.
-- Development dependencies: pytest
+- Development dependencies: pytest, pytest-cov, playwright, hypothesis, ruff, mypy
 
 ### 5. Configure Environment
 
@@ -202,7 +207,7 @@ cp .env.template .env
 
 ### 6. Verify Database Setup (Optional)
 
-If you've run the SQL migration in Supabase Dashboard (step above), verify the setup:
+If you've run the migrations in the Supabase Dashboard (step above), verify the setup:
 
 ```sql
 -- Check tables exist
@@ -211,13 +216,15 @@ SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';
 -- Check RLS is enabled
 SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public';
 
--- Check exec_sql function exists
-SELECT proname FROM pg_proc WHERE proname = 'exec_sql';
+-- Check exec_sql is service-role only
+SELECT proname, proacl FROM pg_proc WHERE proname = 'exec_sql';
 ```
 
-You should see 8 tables, RLS enabled on all of them, and the `exec_sql` function.
+You should see 8 tables, RLS enabled on all of them, and no `anon` or
+`authenticated` EXECUTE grant on `exec_sql`.
 
-**Alternative:** You can also trigger migrations via API (requires valid session token):
+**Alternative:** The `/db/migrate` endpoint is development-only (it returns 403 in
+production) and requires a valid session token:
 ```bash
 curl -X POST http://localhost:8000/db/migrate \
   -H "X-Session-Token: <your-session-token>"
@@ -339,7 +346,7 @@ pytest tests/ --cov=src --cov-report=html
 | JS unit + properties | `npm run test:web` | must pass; line/branch/function coverage floors |
 | Python mutation (security, backoff) | `npm run test:mutation:py` | zero surviving mutants |
 | JS mutation (web state, extension helpers) | `npm run test:mutation` | Stryker `break` threshold (local; ~5 min) |
-| Visual + accessibility (desktop, mobile, dark) | `npm run test:a11y` | local; regenerate with `SWIPER_UPDATE_BASELINES=1` |
+| Visual + accessibility (desktop, mobile, dark) | `npm run test:a11y` | Build (after Chromium install); regenerate with `SWIPER_UPDATE_BASELINES=1` |
 | Load (local only) | `npm run test:load -- --host http://localhost:8000` | none; never point at production |
 | Real Postgres migrations | `pytest tests/test_migrations_postgres.py` | runs when Docker is available |
 
@@ -475,7 +482,7 @@ This section covers what's been implemented for production stability:
 - **Security Headers:** Sets content type, frame, XSS protection headers
 - **Input Validation:** All API inputs validated via Pydantic models
 - **Session Encryption:** Fernet-based encryption for session tokens
-- **HTTPS Only:** Enforced in production
+- **HTTPS:** Terminated by Vercel; CORS allow-lists the production origins
 
 ### ✅ Monitoring & Diagnostics
 
@@ -506,8 +513,7 @@ This section covers what's been implemented for production stability:
 
 2. **Verify Production Settings**
 
-   - Check that security middleware is active (HTTPS redirect enabled)
-   - Check that CORS only allows production origins
+   - Check that CORS only allows production origins (HTTPS is terminated by Vercel)
    - Verify Supabase connection string
 
 3. **Deploy**
@@ -537,41 +543,47 @@ This section covers what's been implemented for production stability:
 
 ```
 .
+├── .github/workflows/           # Build, CodeQL, Semgrep, Bandit, TruffleHog
 ├── api/
 │   └── index.py                 # Vercel entry point
+├── db/
+│   └── migrations/              # SQL migrations 000-008
 ├── extension/
 │   ├── background.js            # MV3 service worker (scraping logic)
+│   ├── common.js                # Shared extension helpers
 │   ├── content.js               # Content script (credential forwarding)
+│   ├── letterboxd-content.js    # Letterboxd page bridge
 │   ├── popup.html/js            # Extension UI
 │   ├── manifest.json            # MV3 manifest
 │   └── icons/                   # Extension icons
 ├── scripts/
+│   ├── check_requirements_pins.py  # Verify hash-pinned CI requirements
 │   ├── periodic_sync.py         # Local sync script (alternative to cron)
 │   ├── seed_supabase.py         # Seed database with initial data
 │   └── smoke_test_app.py        # End-to-end smoke tests
 ├── src/
 │   ├── api/
-│   │   ├── app.py               # FastAPI application (all routes)
+│   │   ├── app.py               # FastAPI app, middleware and router wiring
+│   │   ├── routers/             # auth, lists and extension routes
+│   │   ├── workers/sync.py      # Background sync worker
 │   │   ├── cron.py              # Cron job handlers
 │   │   ├── store.py             # Store protocol + implementations
 │   │   ├── database.py          # Supabase client + migrations
 │   │   ├── security.py          # Fernet encryption helpers
-│   │   ├── proxy_manager.py    # Proxy rotation (optional)
+│   │   ├── proxy_manager.py     # Proxy rotation (optional)
 │   │   └── providers/
 │   │       └── letterboxd.py    # Scraper implementations
+│   ├── shared/                  # Shared notes/helpers
 │   └── web/
 │       ├── index.html           # Single-page app shell
 │       ├── app.js               # Frontend logic (vanilla JS)
 │       ├── state.js             # Suppression store + ingest polling
 │       └── styles.css           # Styles
-├── tests/
-│   ├── test_api.py              # API endpoint tests
-│   ├── test_store.py            # Store implementation tests
-│   ├── test_letterboxd_provider.py  # Scraper tests
-│   └── web_state.test.js        # Frontend state tests
+├── tests/                       # Python, JS, browser, property and load tests
 ├── .env.template                # Environment variable template
 ├── pyproject.toml               # Python project configuration
-├── requirements.txt             # Python dependencies (legacy)
+├── requirements.txt             # Python runtime dependencies (pinned)
+├── requirements-ci.txt          # Hash-pinned CI dependencies
 ├── package.json                 # Node.js scripts
 ├── vercel.json                  # Vercel deployment config
 └── README.md                    # This file
@@ -687,10 +699,10 @@ uvicorn src.api.app:app --log-level debug
    uvicorn src.api.app:app --host 0.0.0.0 --port 8000 --reload
    ```
 
-2. **Run tests on file changes:**
+2. **Re-run tests after changes:**
 
    ```bash
-   pytest tests/ --watch
+   pytest tests/ -q
    ```
 
 3. **Use mock scraper for faster iteration:**
