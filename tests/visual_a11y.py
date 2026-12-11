@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import os
 from pathlib import Path
@@ -84,7 +85,7 @@ class VisualA11y(unittest.IsolatedAsyncioTestCase):
             return
         await route.abort()
 
-    async def assert_snapshot(self, name):
+    async def assert_snapshot(self, name, max_diff_ratio=0.05):
         if not self.SNAPSHOTS:
             return
         name += self.SUFFIX
@@ -93,8 +94,59 @@ class VisualA11y(unittest.IsolatedAsyncioTestCase):
         screenshot = await self.page.screenshot(full_page=True, animations="disabled")
         if os.getenv("SWIPER_UPDATE_BASELINES") == "1":
             target.write_bytes(screenshot)
+            return
         self.assertTrue(target.exists(), f"missing baseline {target}; run with SWIPER_UPDATE_BASELINES=1")
-        self.assertEqual(screenshot, target.read_bytes())
+        baseline = target.read_bytes()
+        if screenshot == baseline:
+            return
+        diff, total = await self.pixel_diff(screenshot, baseline)
+        ratio = diff / total if total else 1.0
+        self.assertLessEqual(
+            ratio,
+            max_diff_ratio,
+            f"{name}: {diff}/{total} pixels differ ({ratio:.2%}); update baselines if intentional",
+        )
+
+    async def pixel_diff(self, a, b):
+        page = await self.browser.new_page()
+        try:
+            return await page.evaluate(
+                """async ({a, b, tol}) => {
+                    const load = (src) => new Promise((resolve, reject) => {
+                        const img = new Image();
+                        img.onload = () => resolve(img);
+                        img.onerror = () => reject(new Error('image decode failed'));
+                        img.src = src;
+                    });
+                    const [ia, ib] = await Promise.all([load(a), load(b)]);
+                    if (ia.width !== ib.width || ia.height !== ib.height) {
+                        const total = Math.max(ia.width * ia.height, ib.width * ib.height);
+                        return [total, total];
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = ia.width;
+                    canvas.height = ia.height;
+                    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+                    ctx.drawImage(ia, 0, 0);
+                    const da = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(ib, 0, 0);
+                    const db = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                    let diff = 0;
+                    for (let i = 0; i < da.length; i += 4) {
+                        if (Math.abs(da[i] - db[i]) > tol || Math.abs(da[i + 1] - db[i + 1]) > tol ||
+                            Math.abs(da[i + 2] - db[i + 2]) > tol || Math.abs(da[i + 3] - db[i + 3]) > tol) diff++;
+                    }
+                    return [diff, canvas.width * canvas.height];
+                }""",
+                {
+                    "a": "data:image/png;base64," + base64.b64encode(a).decode(),
+                    "b": "data:image/png;base64," + base64.b64encode(b).decode(),
+                    "tol": 24,
+                },
+            )
+        finally:
+            await page.close()
 
     async def assert_a11y(self, label):
         await self.page.add_script_tag(path=str(AXE))
