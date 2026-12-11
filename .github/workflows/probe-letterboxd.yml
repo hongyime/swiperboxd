@@ -1,0 +1,23 @@
+name: Probe Letterboxd access
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public Letterboxd pages
+        run: |
+          set -u
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          for url in \
+            "https://letterboxd.com/lists/popular/" \
+            "https://letterboxd.com/film/the-dark-knight/" \
+            "https://letterboxd.com/hongyime/watchlist/"; do
+            code=$(curl -sS -o /tmp/out.html -w "%{http_code}" -A "$UA" -H "Accept: text/html" --max-time 30 "$url" || echo "000")
+            bytes=$(wc -c </tmp/out.html 2>/dev/null || echo 0)
+            echo "URL=$url CODE=$code BYTES=$bytes"
+            head -c 160 /tmp/out.html 2>/dev/null | tr '\n' ' '
+            echo
+            echo "---"
+          done
