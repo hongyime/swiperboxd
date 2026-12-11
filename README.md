@@ -53,7 +53,9 @@ logged.
    source of truth. Watchlist adds also teach the app which genres you prefer.
 
 Scheduled Vercel cron jobs refresh the list catalog and keep the Supabase project
-active; the extension does the per-user scraping so Vercel's IPs are not blocked.
+active; a scheduled GitHub Actions scrape worker (`.github/workflows/scrape.yml`)
+drains `scrape_jobs`, `.github/workflows/sync-users.yml` refreshes users hourly,
+and the extension can do per-user scraping from your browser.
 
 **Tech Stack:**
 - Backend: FastAPI (Python 3.11+)
@@ -134,7 +136,7 @@ APP_ENV=development
 ### Supabase Database Setup
 
 Before running the app, initialize your Supabase database schema by applying the
-files in `db/migrations/` in numeric order (`000` through `008`):
+files in `db/migrations/` in numeric order (`000` through `011`):
 
 1. Go to your Supabase project dashboard
 2. Navigate to **SQL Editor**
@@ -149,6 +151,10 @@ What the migrations do:
   `authenticated`; only `service_role` can execute it.
 - `003`–`007` add the deck sample, throttle, memberships, ingest progress and
   discovery sample RPCs.
+- `009_scrape_pipeline.sql` adds `scrape_jobs`, `scrape_runs`, `metadata_status`
+  and `claim_scrape_jobs`.
+- `010_writeback_events.sql` adds `writeback_events`.
+- `011_user_sync_cursor.sql` adds `users.last_synced_at`.
 
 **Note:** The RLS policies block direct browser access to tables. All data operations
 must go through the backend API endpoints using the `service_role` key. Do not call
@@ -405,20 +411,18 @@ python -c "from src.api.database import run_migrations; run_migrations()"
 
 ## Chrome Extension
 
-### Installation (Developer Mode)
+### Installation (ZIP)
 
-1. **Navigate to Extension Directory:**
-   ```bash
-   cd extension/
-   ```
-
-2. **Load in Chrome:**
+1. **Open the install page** at `/install` on a running Swiperboxd instance (for
+   local development, <http://localhost:8000/install>).
+2. **Download** `swiperboxd-sync.zip` and unzip it to a folder you will keep.
+3. **Load in Chrome:**
    - Open `chrome://extensions`
    - Enable **Developer mode** (top-right toggle)
    - Click **Load unpacked**
-   - Select the `extension/` directory
+   - Select the unzipped folder containing `manifest.json`
 
-3. **Pin to Toolbar:**
+4. **Pin to Toolbar:**
    - Click the puzzle icon in Chrome toolbar
    - Pin "Swiperboxd Sync" for easy access
 
@@ -545,11 +549,11 @@ This section covers what's been implemented for production stability:
 
 ```
 .
-├── .github/workflows/           # Build, CodeQL, Semgrep, Bandit, TruffleHog
+├── .github/workflows/           # Build, CodeQL, Semgrep, Bandit, TruffleHog, scrape, sync-users
 ├── api/
 │   └── index.py                 # Vercel entry point
 ├── db/
-│   └── migrations/              # SQL migrations 000-008
+│   └── migrations/              # SQL migrations 000-011
 ├── extension/
 │   ├── background.js            # MV3 service worker (scraping logic)
 │   ├── common.js                # Shared extension helpers
@@ -561,6 +565,7 @@ This section covers what's been implemented for production stability:
 ├── scripts/
 │   ├── check_requirements_pins.py  # Verify hash-pinned CI requirements
 │   ├── periodic_sync.py         # Local sync script (alternative to cron)
+│   ├── scrape_worker.py         # Drain the scrape_jobs queue
 │   ├── seed_supabase.py         # Seed database with initial data
 │   └── smoke_test_app.py        # End-to-end smoke tests
 ├── src/
@@ -578,6 +583,7 @@ This section covers what's been implemented for production stability:
 │   ├── shared/                  # Shared notes/helpers
 │   └── web/
 │       ├── index.html           # Single-page app shell
+│       ├── install.html         # Extension ZIP install page
 │       ├── app.js               # Frontend logic (vanilla JS)
 │       ├── state.js             # Suppression store + ingest polling
 │       └── styles.css           # Styles

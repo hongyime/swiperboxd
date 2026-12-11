@@ -4,7 +4,7 @@ Branch `feat/all-tracks` implements all tracks A–G: guest sessions + merge,
 poster/details/enrich UX, ZIP extension install flow, Letterboxd-style theme,
 scrape queue worker + GitHub workflows, write-back tracking, bounded user sync,
 and migration/config cleanup. PR #264 is open; required checks Build and Vercel
-pass. Local gates: 295 Python passed / 8 skipped, coverage 78.60%, ruff/mypy/
+pass. Local gates: 300 Python passed / 8 skipped, coverage 78.61%, ruff/mypy/
 eslint clean, extension Node tests 16/16, visual/a11y 6/6. CodeScene advisory
 quality gate fails on complexity and is not a required check; no merge yet.
 
