@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from .. import app as app_module
 from ..errors import internal_error
@@ -16,11 +16,13 @@ def discovery_profiles():
 
 @router.get("/lists/catalog")
 def list_catalog(
+    response: Response,
     q: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=500),
 ):
     """Return lists from Supabase. Data is populated by the Chrome extension sync."""
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     offset = (page - 1) * page_size
     items = app_module.store.get_lists(offset=offset, limit=page_size, q=q)
 

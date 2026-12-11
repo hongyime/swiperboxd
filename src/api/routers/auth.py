@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
 import threading
+import uuid
+import zipfile
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from .. import app as app_module
 from ..app import (
@@ -17,11 +20,14 @@ from ..app import (
     CacheLbIdRequest,
     ExtensionRegisterRequest,
     ExtensionRegisterResponse,
+    GuestSessionResponse,
     IngestStartRequest,
+    MergeGuestRequest,
     PublicSessionRequest,
     PublicSessionResponse,
     PublicSyncRequest,
     SwipeActionRequest,
+    WritebackEventRequest,
 )
 from ..database import is_supabase_configured, run_migrations
 from ..errors import log_failure
@@ -66,6 +72,36 @@ def root():
 def favicon():
     return FileResponse(str(app_module._WEB_DIR / "logo.svg"), media_type="image/svg+xml")
 
+def _extension_dir():
+    return app_module._WEB_DIR.parent.parent / "extension"
+
+@router.get("/install")
+def install_page():
+    return FileResponse(str(app_module._WEB_DIR / "install.html"))
+
+@router.get("/downloads/swiperboxd-sync.zip")
+def download_extension():
+    extension_dir = _extension_dir()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(extension_dir.rglob("*")):
+            if path.is_file() and path.name != ".DS_Store" and "__pycache__" not in path.parts:
+                archive.write(path, path.relative_to(extension_dir))
+    buffer.seek(0)
+    return StreamingResponse(
+        buffer,
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="swiperboxd-sync.zip"'},
+    )
+
+@router.get("/extension/version.json")
+def extension_version():
+    manifest = json.loads((_extension_dir() / "manifest.json").read_text())
+    return JSONResponse(
+        {"version": manifest.get("version", "0.0.0")},
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
 @router.get("/web/{path:path}")
 def web_assets(path: str):
     # Resolve and verify the path stays within the web directory
@@ -75,7 +111,7 @@ def web_assets(path: str):
     # sibling directories such as "web-private".
     if not target.startswith(web_root + os.sep) or not os.path.isfile(target):
         raise HTTPException(status_code=404)
-    return FileResponse(target)
+    return FileResponse(target, headers={"Cache-Control": "public, max-age=300"})
 
 @router.get("/users/{username}/sync-status")
 def user_sync_status(username: str, verified_user: str = Depends(app_module.verify_extension_user)):
@@ -154,6 +190,47 @@ def create_public_session(payload: PublicSessionRequest):
         mode="public",
     )
 
+@router.post("/auth/guest-session", response_model=GuestSessionResponse)
+def create_guest_session():
+    master_key = os.getenv("MASTER_ENCRYPTION_KEY")
+    if not master_key:
+        raise HTTPException(status_code=500, detail={"code": "missing_master_key"})
+
+    guest_id = f"guest_{uuid.uuid4().hex[:16]}"
+    token_payload = json.dumps({"u": guest_id, "guest": True})
+    encrypted_cookie = encrypt_session_cookie(token_payload, master_key)
+    try:
+        app_module.store._get_or_create_user_id(guest_id)
+    except Exception as exc:
+        print(f"[auth] Notice: could not pre-seed guest {guest_id}: {exc}", flush=True)
+
+    return GuestSessionResponse(
+        status="ok",
+        username=guest_id,
+        encrypted_session_cookie=encrypted_cookie,
+        mode="guest",
+    )
+
+@router.post("/auth/merge-guest")
+def merge_guest_session(
+    payload: MergeGuestRequest,
+    verified_user: str = Depends(app_module.verify_session),
+):
+    master_key = os.getenv("MASTER_ENCRYPTION_KEY")
+    if not master_key:
+        raise HTTPException(status_code=500, detail={"code": "missing_master_key"})
+    try:
+        guest_data = json.loads(decrypt_session_cookie(payload.guest_token, master_key))
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail={"code": "invalid_guest_session"}) from exc
+    if not guest_data.get("guest") or guest_data.get("u") != payload.guest_id:
+        raise HTTPException(status_code=403, detail={"code": "guest_mismatch"})
+    if payload.guest_id == verified_user:
+        return {"status": "ok", "merged_into": verified_user, "watchlist": 0, "diary": 0, "exclusions": 0}
+
+    counts = app_module.store.merge_guest(payload.guest_id, verified_user)
+    return {"status": "ok", "merged_into": verified_user, **counts}
+
 @router.post("/ingest/public-sync")
 async def public_sync(
     payload: PublicSyncRequest,
@@ -163,32 +240,34 @@ async def public_sync(
     if verified_user and payload.user_id != verified_user:
         raise HTTPException(status_code=403, detail={"code": "user_id_mismatch"})
 
+    source = payload.source_username or payload.user_id
     diary_added = 0
     watchlist_added = 0
 
     # 1. Pull public RSS feed (diary/watched)
     try:
         if hasattr(app_module.scraper, "pull_rss_diary_slugs"):
-            rss_slugs = app_module.scraper.pull_rss_diary_slugs(payload.user_id)
+            rss_slugs = app_module.scraper.pull_rss_diary_slugs(source)
             if rss_slugs:
                 res = app_module.store.batch_add_diary(payload.user_id, rss_slugs)
                 diary_added = res.get("added", len(rss_slugs))
     except Exception as exc:
-        print(f"[ingest] public rss sync failed for {payload.user_id}: {exc}", flush=True)
+        print(f"[ingest] public rss sync failed for {source}: {exc}", flush=True)
 
     # 2. Pull page 1 of public watchlist if supported
     try:
         if hasattr(app_module.scraper, "pull_watchlist_slugs"):
-            wl_slugs = list(app_module.scraper.pull_watchlist_slugs("", username=payload.user_id))
+            wl_slugs = list(app_module.scraper.pull_watchlist_slugs("", username=source))
             if wl_slugs:
                 res = app_module.store.batch_add_watchlist(payload.user_id, wl_slugs)
                 watchlist_added = res.get("added", len(wl_slugs))
     except Exception as exc:
-        print(f"[ingest] public watchlist sync failed for {payload.user_id}: {exc}", flush=True)
+        print(f"[ingest] public watchlist sync failed for {source}: {exc}", flush=True)
 
     return {
         "status": "ok",
         "user_id": payload.user_id,
+        "source_username": source,
         "diary_added": diary_added,
         "watchlist_added": watchlist_added,
     }
@@ -369,6 +448,38 @@ async def submit_swipe_action(
         app_module.store.add_exclusion(payload.user_id, payload.movie_slug)
 
     return {"status": "accepted", "action": payload.action, "movie_slug": payload.movie_slug}
+
+@router.post("/actions/writeback")
+def record_writeback_event(
+    payload: WritebackEventRequest,
+    verified_user: str = Depends(app_module.verify_session),
+):
+    if verified_user and payload.user_id != verified_user:
+        raise HTTPException(status_code=403, detail={"code": "user_id_mismatch"})
+    event = app_module.store.record_writeback(
+        payload.user_id,
+        payload.movie_slug,
+        payload.action,
+        payload.status,
+        payload.error,
+        payload.extension_version,
+    )
+    return {"status": "ok", "event": event}
+
+@router.post("/movies/{slug}/enrich")
+def enrich_movie(slug: str, verified_user: str = Depends(app_module.verify_session)):
+    allowed, retry_after = app_module.store.allow_scrape_request(verified_user, min_interval_seconds=2.0)
+    if not allowed:
+        raise HTTPException(status_code=429, detail={"code": "enrich_rate_limited", "retry_after": retry_after})
+    try:
+        movies = app_module.scraper.metadata_for_slugs([slug])
+    except Exception as exc:
+        log_failure("movie_enrich_failed", exc)
+        raise HTTPException(status_code=502, detail={"code": "enrich_failed"}) from exc
+    if not movies:
+        raise HTTPException(status_code=404, detail={"code": "movie_not_found"})
+    app_module.store.upsert_movie(movies[0].__dict__)
+    return {"status": "ok", "movie": app_module.store.get_movie(slug)}
 
 def _cookie_rejection_reason(exc: Exception) -> str:
     """Client-safe reason for a rejected Letterboxd cookie (no raw exception text)."""

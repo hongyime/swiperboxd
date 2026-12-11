@@ -1,7 +1,32 @@
 # Current work
 
+Branch `feat/all-tracks` implements all tracks A–G: guest sessions + merge,
+poster/details/enrich UX, ZIP extension install flow, Letterboxd-style theme,
+scrape queue worker + GitHub workflows, write-back tracking, bounded user sync,
+and migration/config cleanup. Local gates: 295 Python passed / 8 skipped,
+coverage 78.60%, ruff clean, extension Node tests 16/16. Next: open PR and wait
+for Build.
+
+## 2026-12-11 — all tracks
+
+- Probe #263 merged and run `48799269830` confirmed GitHub-hosted runners fetch
+  Letterboxd public pages (200, ~400 KB). The earlier watchlist 404 was a
+  nonexistent username, not an IP block.
+- Guest onboarding: `POST /auth/guest-session`, optional public sync with
+  `source_username`, `POST /auth/merge-guest` moves watchlist/diary/exclusions.
+- Write-back: `writeback_events` migration + `POST /actions/writeback`; the web
+  app reports `synced`/`queued`/`failed` instead of assuming success.
+- Extension: strict watchlist verification (no 2xx trust fallback), version in
+  presence payload, popup Test/Retry/Diagnostics, manifest 0.2.0.
+- Scrape queue: migration 009 (`claim_scrape_jobs`), `scripts/scrape_worker.py`,
+  `.github/workflows/scrape.yml` every 15 minutes.
+- User sync: `last_synced_at` cursor, configurable batch/pages/time budget;
+  hourly `sync-users.yml` calls the cron endpoint.
+- Web: poster tap/details, synopsis enrich, `/install` + ZIP download, system
+  font stack and Letterboxd palette.
+
 Follow-up plan `.agents/handoffs/plan-followups-20261209.md` is complete
-(T1–T10; PRs #253–#261). No active work; only optional backlog remains.
+(T1–T10; PRs #253–#261). No other active work; only optional backlog remains.
 
 ## 2026-12-09 — follow-up T1–T2
 

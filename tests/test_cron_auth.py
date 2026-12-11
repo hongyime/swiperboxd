@@ -102,6 +102,8 @@ class _BoundedSyncStore:
 
 def test_sync_users_cron_caps_work_to_one_user_and_page(monkeypatch):
     monkeypatch.setenv("CRON_SECRET", "s3cret")
+    monkeypatch.setenv("SYNC_USERS_BATCH", "1")
+    monkeypatch.setenv("SYNC_USERS_MAX_PAGES", "1")
     _BoundedSyncScraper.calls = []
     _BoundedSyncScraper.timeouts = []
     monkeypatch.setattr(cron, "HttpLetterboxdScraper", _BoundedSyncScraper)
@@ -109,7 +111,7 @@ def test_sync_users_cron_caps_work_to_one_user_and_page(monkeypatch):
     monkeypatch.setattr(cron, "_decrypt_user_session", lambda _value: "cookie")
 
     response = client.get(
-        "/api/cron/sync-users?max_users=25&max_pages=10",
+        "/api/cron/sync-users",
         headers={"Authorization": "Bearer s3cret"},
     )
 
@@ -118,6 +120,27 @@ def test_sync_users_cron_caps_work_to_one_user_and_page(monkeypatch):
     assert _BoundedSyncScraper.calls and all(max_pages == 1 for _, max_pages in _BoundedSyncScraper.calls)
     assert len(_BoundedSyncScraper.calls) == 2
     assert _BoundedSyncScraper.timeouts == [2.0]
+
+
+def test_sync_users_cron_processes_configured_batch(monkeypatch):
+    monkeypatch.setenv("CRON_SECRET", "s3cret")
+    monkeypatch.setenv("SYNC_USERS_BATCH", "2")
+    monkeypatch.setenv("SYNC_USERS_MAX_PAGES", "2")
+    _BoundedSyncScraper.calls = []
+    _BoundedSyncScraper.timeouts = []
+    monkeypatch.setattr(cron, "HttpLetterboxdScraper", _BoundedSyncScraper)
+    monkeypatch.setattr(cron, "_get_store", _BoundedSyncStore)
+    monkeypatch.setattr(cron, "_decrypt_user_session", lambda _value: "cookie")
+
+    response = client.get(
+        "/api/cron/sync-users",
+        headers={"Authorization": "Bearer s3cret"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["users_processed"] == 2
+    assert _BoundedSyncScraper.calls and all(max_pages == 2 for _, max_pages in _BoundedSyncScraper.calls)
+    assert len(_BoundedSyncScraper.calls) == 4
 
 
 class _BoundedBackfillScraper:
@@ -156,7 +179,7 @@ def test_backfill_cron_skips_multi_page_list_scrapes(monkeypatch):
     monkeypatch.setattr(cron, "_get_store", _BoundedBackfillStore)
 
     response = client.get(
-        "/api/cron/backfill-scrapes?max_movies=60&max_lists=10",
+        "/api/cron/backfill-scrapes?max_movies=1&max_lists=10",
         headers={"Authorization": "Bearer s3cret"},
     )
 

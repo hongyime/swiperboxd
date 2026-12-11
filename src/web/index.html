@@ -22,6 +22,7 @@
       <div id="setup-ext-pill" class="ext-status-pill hidden">
         <span>●</span> Chrome extension active · 2-way sync ready
       </div>
+      <div id="ext-version-banner" class="error-msg hidden" style="max-width:420px;width:100%;text-align:center"></div>
 
       <form id="public-login-form" class="auth-form" style="max-width:420px;width:100%">
         <input id="public-username-input" type="text" placeholder="Letterboxd username (e.g. davidehrlich)" required autocomplete="username" />
@@ -31,6 +32,7 @@
       <div class="setup-divider"><span>or</span></div>
 
       <button id="setup-connect-btn" class="btn-secondary" style="max-width:420px;width:100%">Connect via Extension</button>
+      <a id="install-extension-link" class="btn-secondary" href="/install" style="max-width:420px;width:100%;text-align:center;text-decoration:none">Install extension (ZIP)</a>
 
       <button type="button" id="import-csv-link-setup" class="btn-text" style="margin-top:0.25rem">Import Letterboxd export CSV / ZIP</button>
       <input type="file" id="csv-file-input" accept=".csv,.zip" class="hidden" />
@@ -51,8 +53,8 @@
           <div class="setup-step">
             <span class="step-num">2</span>
             <div class="step-body">
-              <strong>Load extension</strong>
-              <span>Go to <code>chrome://extensions</code> → Developer mode → Load unpacked → select <code>extension/</code>.</span>
+              <strong>Install the extension</strong>
+              <span><a href="/install">Download the ZIP</a>, open <code>chrome://extensions</code> → Developer mode → Load unpacked → select the extracted folder.</span>
             </div>
           </div>
           <div class="setup-step">
@@ -139,6 +141,7 @@
           <div class="info-pill-meta" id="pill-meta"></div>
           <div class="info-pill-genres" id="pill-genres"></div>
           <p class="info-pill-synopsis" id="pill-synopsis"></p>
+          <button type="button" id="pill-enrich" class="btn-text hidden">Fetch synopsis</button>
           <div class="info-pill-cast" id="pill-cast"></div>
         </div>
       </div>

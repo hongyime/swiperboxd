@@ -1,0 +1,31 @@
+name: Sync users
+
+on:
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-users
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Trigger user sync
+        env:
+          BASE_URL: ${{ secrets.SWIPERBOXD_BASE_URL || 'https://swiperboxd.vercel.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SYNC_USERS_BATCH: "10"
+        run: |
+          set -euo pipefail
+          test -n "$CRON_SECRET"
+          curl -fsS -X POST "$BASE_URL/api/cron/sync-users" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 55

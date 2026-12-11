@@ -60,6 +60,12 @@ class VisualA11y(unittest.IsolatedAsyncioTestCase):
         if path == "/auth/public-session":
             await route.fulfill(json={"status": "ok", "username": "fixture", "encrypted_session_cookie": "fixture-token", "mode": "public"})
             return
+        if path == "/auth/guest-session":
+            await route.fulfill(json={"status": "ok", "username": "fixture", "encrypted_session_cookie": "fixture-token", "mode": "guest"})
+            return
+        if path == "/auth/merge-guest":
+            await route.fulfill(json={"status": "ok", "merged_into": "fixture", "watchlist": 0, "diary": 0, "exclusions": 0})
+            return
         if path == "/ingest/public-sync":
             await route.fulfill(json={"status": "ok", "user_id": "fixture", "diary_added": 0, "watchlist_added": 0})
             return

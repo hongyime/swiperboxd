@@ -1,15 +1,16 @@
 /* Swiperboxd styles */
 
 :root {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #1a1a1a;
-  --bg-card: #222222;
+  --bg-primary: #14181c;
+  --bg-secondary: #1b2228;
+  --bg-card: #2c3440;
   --text-primary: #ffffff;
-  --text-secondary: #888888;
-  --accent-pink: #e94560;
-  --accent-green: #00d26a;
-  --accent-red: #ff4757;
-  --accent-blue: #3498db;
+  --text-secondary: #9ab;
+  --accent-pink: #00e054;
+  --accent-green: #00e054;
+  --accent-red: #ff4d4d;
+  --accent-blue: #40bcf4;
+  --accent-orange: #ff8000;
   --radius-lg: 20px;
   --radius-md: 12px;
   --radius-sm: 8px;
@@ -51,7 +52,7 @@ body {
   justify-content: center;
   align-items: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+  background: linear-gradient(135deg, #14181c 0%, #1b2228 100%);
   overflow-y: auto;
   gap: 1.5rem;
 }
@@ -60,7 +61,7 @@ body {
   justify-content: center;
   align-items: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+  background: linear-gradient(135deg, #14181c 0%, #1b2228 100%);
   overflow-y: auto;
   gap: 1.5rem;
 }
@@ -78,7 +79,7 @@ body {
 .logo h1 {
   font-size: 2rem;
   font-weight: 700;
-  background: linear-gradient(135deg, var(--accent-pink), #ff6b8a);
+  background: linear-gradient(135deg, #00e054, #40bcf4);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 0.25rem;
@@ -583,7 +584,7 @@ body {
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .info-pill {
-  background: rgba(18,18,18,0.97);
+  background: rgba(27,34,40,0.98);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 1.25rem;
   padding: 1.75rem 2rem;
@@ -618,8 +619,8 @@ body {
 }
 
 .genre-tag {
-  background: rgba(233,69,96,0.2);
-  color: var(--accent-pink);
+  background: rgba(0,224,84,0.15);
+  color: var(--accent-green);
   padding: 0.2rem 0.65rem;
   border-radius: 2rem;
   font-size: 0.75rem;
@@ -631,6 +632,19 @@ body {
   font-size: 0.88rem;
   line-height: 1.65;
   margin-bottom: 0.85rem;
+}
+
+.card-info-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  pointer-events: none;
 }
 
 .info-pill-cast {
