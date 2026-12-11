@@ -6,13 +6,15 @@ session, then pushes the film slugs to the Swiperboxd backend in batches.
 Letterboxd blocks Vercel's AWS IP ranges with 403, so server-side scraping
 fails in production. This extension sidesteps that by running in your browser.
 
-## Install (developer mode)
+## Install (ZIP)
 
-1. Open `chrome://extensions`
-2. Enable **Developer mode** (top-right)
-3. **Load unpacked** → pick this `extension/` directory
-4. Pin the Swiperboxd Sync icon to the toolbar
-5. Sign in to Letterboxd in the same browser profile
+1. Open `/install` on a running Swiperboxd instance and download
+   `swiperboxd-sync.zip`, then unzip it to a folder you will keep.
+2. Open `chrome://extensions`.
+3. Enable **Developer mode** (top-right).
+4. Click **Load unpacked** → pick the unzipped folder containing `manifest.json`.
+5. Pin the Swiperboxd Sync icon to the toolbar.
+6. Sign in to Letterboxd in the same browser profile.
 
 ## Configure
 
@@ -28,16 +30,15 @@ halts after the in-flight batch flushes.
 
 Tick **Auto-sync every 6 hours** to run periodically in the background.
 
-Version 0.1.3 corrects a legacy 15-minute alarm to the documented six-hour
-interval. Startup and extension updates migrate that alarm while preserving
-your on/off choice. This reduces scheduled opportunities from 96 to four per
-day while Chrome is running; actual CPU savings depend on your usage. Automatic
-updates can be up to six hours old. **Start full sync** is still available
-whenever you need fresh data.
+Version 0.2.0 tightens watchlist verification, adds popup test/retry/diagnostics,
+and ships as ZIP-only distribution. The documented six-hour auto-sync interval
+is unchanged; automatic updates can be up to six hours old. **Start full sync**
+is still available whenever you need fresh data.
 
-For an existing unpacked installation, pull the update and click **Reload** on
-`chrome://extensions/` using the same extension directory. Deploying the web app
-does not replace the files already loaded by Chrome.
+For an existing unpacked installation, download a fresh ZIP, replace the contents
+of the loaded folder (or point Chrome at the new unzipped folder), and click
+**Reload** on `chrome://extensions/`. Deploying the web app does not replace the
+files already loaded by Chrome.
 
 ## Files
 
