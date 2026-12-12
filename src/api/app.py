@@ -309,8 +309,30 @@ class PublicSessionResponse(BaseModel):
     mode: Literal["public"] = "public"
 
 
+class GuestSessionResponse(BaseModel):
+    status: Literal["ok"]
+    username: str
+    encrypted_session_cookie: str
+    mode: Literal["guest"] = "guest"
+
+
+class MergeGuestRequest(BaseModel):
+    guest_id: str = Field(min_length=1)
+    guest_token: str = Field(min_length=1)
+
+
 class PublicSyncRequest(BaseModel):
     user_id: str = Field(min_length=1)
+    source_username: str | None = Field(default=None, max_length=40)
+
+
+class WritebackEventRequest(BaseModel):
+    user_id: str = Field(min_length=1)
+    movie_slug: str = Field(min_length=1)
+    action: Literal["watchlist", "log"]
+    status: Literal["synced", "queued", "failed", "unverified"]
+    error: str | None = None
+    extension_version: str | None = None
 
 
 class IngestStartRequest(BaseModel):

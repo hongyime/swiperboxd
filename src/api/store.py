@@ -180,6 +180,8 @@ class InMemoryStore:
     list_summaries: dict[str, dict[str, Any]] = field(default_factory=dict)
     list_memberships: dict[str, list[str]] = field(default_factory=dict)
     user_sessions: dict[str, str] = field(default_factory=dict)
+    last_synced_at: dict[str, float] = field(default_factory=dict)
+    writeback_events: dict[tuple[str, str, str], dict] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def save_user_session(self, username: str, encrypted_session: str) -> None:
@@ -194,6 +196,21 @@ class InMemoryStore:
                 for u, s in self.user_sessions.items()
                 if s
             ]
+
+    def get_users_due_for_sync(self, limit: int = 25) -> list[dict]:
+        """Return users with a session, stalest first (never synced first)."""
+        with self.lock:
+            rows = [
+                {"username": u, "encrypted_session": s}
+                for u, s in self.user_sessions.items()
+                if s
+            ]
+            rows.sort(key=lambda row: self.last_synced_at.get(row["username"], 0.0))
+            return rows[:max(0, limit)]
+
+    def mark_user_synced(self, username: str) -> None:
+        with self.lock:
+            self.last_synced_at[username] = time.time()
 
     def get_placeholder_movie_slugs(self, limit: int = 200) -> list[str]:
         """Return movies whose metadata was never backfilled (placeholder title/no poster)."""
@@ -258,6 +275,51 @@ class InMemoryStore:
         with self.lock:
             return set(self.diary.get(user_id, set()))
 
+    def merge_guest(self, guest_id: str, target_id: str) -> dict[str, int]:
+        """Move a guest's memberships into a verified account."""
+        if guest_id == target_id:
+            return {"watchlist": 0, "diary": 0, "exclusions": 0}
+        counts: dict[str, int] = {}
+        with self.lock:
+            for name, table in (
+                ("watchlist", self.watchlist),
+                ("diary", self.diary),
+                ("exclusions", self.exclusions),
+            ):
+                source = table.pop(guest_id, set())
+                target = table.setdefault(target_id, set())
+                before = len(target)
+                target.update(source)
+                counts[name] = len(target) - before
+            self.user_sessions.pop(guest_id, None)
+            self.last_synced_at.pop(guest_id, None)
+        return counts
+
+    def record_writeback(
+        self, user_id: str, movie_slug: str, action: str, status: str,
+        error: str | None = None, extension_version: str | None = None,
+    ) -> dict:
+        with self.lock:
+            key = (user_id, movie_slug, action)
+            existing = self.writeback_events.get(key)
+            attempts = int((existing or {}).get("attempts", 0)) + 1
+            self.writeback_events[key] = {
+                "user_id": user_id,
+                "movie_slug": movie_slug,
+                "action": action,
+                "status": status,
+                "attempts": attempts,
+                "error": error,
+                "extension_version": extension_version,
+                "updated_at": time.time(),
+            }
+            return dict(self.writeback_events[key])
+
+    def get_writeback(self, user_id: str, movie_slug: str, action: str) -> dict | None:
+        with self.lock:
+            row = self.writeback_events.get((user_id, movie_slug, action))
+            return dict(row) if row else None
+
     def get_sync_status(self, user_id: str) -> dict[str, bool | int]:
         """Count memberships without creating state or copying all movie slugs."""
         with self.lock:
@@ -268,6 +330,11 @@ class InMemoryStore:
 
     def upsert_movie(self, movie: dict) -> None:
         normalized = normalize_movie_record(movie)
+        status = movie.get("metadata_status")
+        if status:
+            normalized["metadata_status"] = status
+        elif normalized.get("synopsis") and normalized.get("poster_url"):
+            normalized["metadata_status"] = "complete"
         with self.lock:
             self.movies[normalized["slug"]] = normalized
 
@@ -678,6 +745,31 @@ class SupabaseStore:
         print(f"[store] get_all_user_sessions: {len(out)} users with sessions", flush=True)
         return out
 
+    def get_users_due_for_sync(self, limit: int = 25) -> list[dict]:
+        response = (
+            self.client.table("users")
+            .select("id, letterboxd_username, letterboxd_session, last_synced_at")
+            .not_.is_("letterboxd_session", "null")
+            .order("last_synced_at", desc=False, nullsfirst=True)
+            .limit(max(0, limit))
+            .execute()
+        )
+        rows = response.data or []
+        return [
+            {
+                "user_id": row["id"],
+                "username": row["letterboxd_username"],
+                "encrypted_session": row["letterboxd_session"],
+            }
+            for row in rows
+            if row.get("letterboxd_session") and row.get("letterboxd_username")
+        ]
+
+    def mark_user_synced(self, username: str) -> None:
+        self.client.table("users").update(
+            {"last_synced_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("letterboxd_username", username).execute()
+
     def get_placeholder_movie_slugs(self, limit: int = 200) -> list[str]:
         """Return movies that only have the placeholder title from _ensure_movie_placeholder.
 
@@ -850,6 +942,77 @@ class SupabaseStore:
         print(f"[store] get_diary: {len(response.data)} slugs for user_id={actual_user_id}", flush=True)
         return {row["movie_slug"] for row in response.data}
 
+    def merge_guest(self, guest_id: str, target_id: str) -> dict[str, int]:
+        if guest_id == target_id:
+            return {"watchlist": 0, "diary": 0, "exclusions": 0}
+        guest_db_id = self.find_user_id(guest_id)
+        if not guest_db_id:
+            return {"watchlist": 0, "diary": 0, "exclusions": 0}
+        target_db_id = self._get_or_create_user_id(target_id)
+        counts: dict[str, int] = {}
+        for table in ("watchlist", "diary", "exclusions"):
+            rows = (
+                self.client.table(table).select("movie_slug")
+                .eq("user_id", guest_db_id).execute()
+            ).data or []
+            slugs = [row["movie_slug"] for row in rows if row.get("movie_slug")]
+            if slugs:
+                self._bulk_ensure_movies(slugs)
+                records = [{"user_id": target_db_id, "movie_slug": slug} for slug in slugs]
+                for start in range(0, len(records), 200):
+                    self.client.table(table).upsert(
+                        records[start:start + 200], on_conflict="user_id,movie_slug",
+                        ignore_duplicates=True, returning="minimal",
+                    ).execute()
+            self.client.table(table).delete().eq("user_id", guest_db_id).execute()
+            counts[table] = len(slugs)
+        self.client.table("users").delete().eq("id", guest_db_id).execute()
+        return counts
+
+    def record_writeback(
+        self, user_id: str, movie_slug: str, action: str, status: str,
+        error: str | None = None, extension_version: str | None = None,
+    ) -> dict:
+        actual_user_id = self._get_or_create_user_id(user_id)
+        existing = (
+            self.client.table("writeback_events")
+            .select("attempts")
+            .eq("user_id", actual_user_id)
+            .eq("movie_slug", movie_slug)
+            .eq("action", action)
+            .limit(1)
+            .execute()
+        ).data
+        record = {
+            "user_id": actual_user_id,
+            "movie_slug": movie_slug,
+            "action": action,
+            "status": status,
+            "attempts": int(existing[0]["attempts"]) + 1 if existing else 1,
+            "error": error,
+            "extension_version": extension_version,
+            "updated_at": "now()",
+        }
+        self.client.table("writeback_events").upsert(
+            record, on_conflict="user_id,movie_slug,action"
+        ).execute()
+        return record
+
+    def get_writeback(self, user_id: str, movie_slug: str, action: str) -> dict | None:
+        actual_user_id = self.find_user_id(user_id)
+        if not actual_user_id:
+            return None
+        rows = (
+            self.client.table("writeback_events")
+            .select("*")
+            .eq("user_id", actual_user_id)
+            .eq("movie_slug", movie_slug)
+            .eq("action", action)
+            .limit(1)
+            .execute()
+        ).data
+        return rows[0] if rows else None
+
     def upsert_movie(self, movie: dict) -> None:
         """Upsert movie metadata to Supabase cache.
         
@@ -892,8 +1055,12 @@ class SupabaseStore:
         if movie.get("lb_film_id"):
             record["lb_film_id"] = movie["lb_film_id"]
 
-        # If we only have the slug, don't do a full upsert of empty strings
-        # because normalize_movie_record might have added default empties.
+        status = movie.get("metadata_status")
+        if status:
+            record["metadata_status"] = status
+        elif normalized.get("synopsis") and normalized.get("poster_url"):
+            record["metadata_status"] = "complete"
+
         self.client.table("movies").upsert(record, on_conflict="slug").execute()
 
     def get_movie(self, slug: str) -> dict | None:

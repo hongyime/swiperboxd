@@ -40,6 +40,7 @@ function buildPosterVariants(url) {
 const state = {
   username: null,
   encryptedSession: null,
+  displayUsername: null,
   hasSynced: false,
   syncStatusKnown: null,
   browseOnlyMode: false,
@@ -54,6 +55,7 @@ const state = {
 
 const EXT_LOG_PREFIX = '[swiperboxd-web/ext]';
 const EXT_MAX_PRESENT_SIGNALS = 20;
+const EXT_MIN_VERSION = '0.2.0';
 
 const extensionBridge = {
   presentSignals: [],
@@ -113,6 +115,18 @@ function normalizeExtensionBridgeError(rawError, fallback = 'Extension bridge fa
   };
 }
 
+function isOlderVersion(value, minimum) {
+  const a = String(value || '').split('.').map((n) => parseInt(n, 10) || 0);
+  const b = String(minimum || '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x < y) return true;
+    if (x > y) return false;
+  }
+  return false;
+}
+
 function noteExtensionPresence(payload = {}) {
   extensionBridge.presentSignals.push({
     seenAt: Date.now(),
@@ -123,6 +137,15 @@ function noteExtensionPresence(payload = {}) {
   }
   const extPill = document.getElementById('setup-ext-pill');
   if (extPill) extPill.classList.remove('hidden');
+  const versionBanner = document.getElementById('ext-version-banner');
+  if (versionBanner) {
+    if (payload.version && isOlderVersion(payload.version, EXT_MIN_VERSION)) {
+      versionBanner.textContent = `Extension ${payload.version} is outdated. Download ${EXT_MIN_VERSION} from /install and reload it.`;
+      versionBanner.classList.remove('hidden');
+    } else {
+      versionBanner.classList.add('hidden');
+    }
+  }
   drainWriteBackQueue().catch(() => {});
 }
 
@@ -553,11 +576,13 @@ async function connectViaExtension() {
 
   state.username = result.username;
   state.encryptedSession = result.sessionToken;
+  state.displayUsername = result.username;
   try {
     localStorage.setItem('swiperboxd.username', state.username);
     localStorage.setItem('swiperboxd.token', state.encryptedSession);
   } catch {}
   showDiscovery();
+  await mergeGuestSession();
 }
 
 async function connectPublicUser(rawUsername) {
@@ -572,18 +597,21 @@ async function connectPublicUser(rawUsername) {
   }
 
   try {
-    const res = await api('/auth/public-session', {
-      method: 'POST',
-      body: { username }
-    });
+    const res = await api('/auth/guest-session', { method: 'POST' });
     state.username = res.username;
     state.encryptedSession = res.encrypted_session_cookie;
+    state.displayUsername = username;
     try {
       localStorage.setItem('swiperboxd.username', state.username);
       localStorage.setItem('swiperboxd.token', state.encryptedSession);
+      localStorage.setItem('swiperboxd.guest', JSON.stringify({
+        id: res.username,
+        token: res.encrypted_session_cookie,
+        source: username,
+      }));
     } catch {}
     showDiscovery();
-    triggerPublicSync(state.username, state.encryptedSession);
+    triggerPublicSync(state.username, state.encryptedSession, username);
   } catch (err) {
     if (errDiv) {
       errDiv.textContent = err.message || 'Could not start session. Please try again.';
@@ -597,12 +625,12 @@ async function connectPublicUser(rawUsername) {
   }
 }
 
-async function triggerPublicSync(username, token) {
+async function triggerPublicSync(username, token, sourceUsername) {
   try {
     const res = await api('/ingest/public-sync', {
       method: 'POST',
       sessionToken: token,
-      body: { user_id: username }
+      body: { user_id: username, source_username: sourceUsername || null }
     });
     if ((res?.diary_added || 0) > 0 || (res?.watchlist_added || 0) > 0) {
       showToast(`Synced ${res.diary_added || 0} diary & ${res.watchlist_added || 0} watchlist films from Letterboxd`);
@@ -611,6 +639,30 @@ async function triggerPublicSync(username, token) {
     }
   } catch (err) {
     extLog('public sync notice', { error: err?.message });
+  }
+}
+
+async function mergeGuestSession() {
+  let guest;
+  try {
+    guest = JSON.parse(localStorage.getItem('swiperboxd.guest') || 'null');
+  } catch {
+    return;
+  }
+  if (!guest?.id || !guest?.token || !state.encryptedSession) return;
+  try {
+    const res = await api('/auth/merge-guest', {
+      method: 'POST',
+      sessionToken: state.encryptedSession,
+      body: { guest_id: guest.id, guest_token: guest.token },
+    });
+    localStorage.removeItem('swiperboxd.guest');
+    const merged = Number(res.watchlist || 0) + Number(res.diary || 0);
+    if (merged) showToast(`Imported ${merged} guest films into your account`);
+    deckReads.cancel();
+    await loadDeck();
+  } catch (err) {
+    extLog('guest merge notice', { error: err?.message });
   }
 }
 
@@ -688,6 +740,10 @@ function checkSavedSession() {
     if (savedUser && savedToken && version === accountVersion && !state.username) {
       state.username = savedUser;
       state.encryptedSession = savedToken;
+      try {
+        const guest = JSON.parse(localStorage.getItem('swiperboxd.guest') || 'null');
+        if (guest?.id === savedUser) state.displayUsername = guest.source || null;
+      } catch {}
       showDiscovery();
       return;
     }
@@ -703,11 +759,13 @@ function checkSavedSession() {
     if (result.ok && version === accountVersion && !state.username) {
       state.username = result.username;
       state.encryptedSession = result.sessionToken;
+      state.displayUsername = result.username;
       try {
         localStorage.setItem('swiperboxd.username', state.username);
         localStorage.setItem('swiperboxd.token', state.encryptedSession);
       } catch {}
       showDiscovery();
+      mergeGuestSession();
     }
   });
 }
@@ -1042,6 +1100,16 @@ function createCard(movie) {
   const card = document.createElement('div');
   card.className = 'movie-card';
   card.dataset.slug = movie.slug;
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', `Details for ${movie.title || 'movie'}`);
+  card.addEventListener('click', toggleInfoPill);
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      toggleInfoPill();
+    }
+  });
 
   const poster = buildPosterVariants(movie.poster_url);
   const posterDisplay = poster.display || movie.poster_url || '';
@@ -1077,10 +1145,15 @@ function createCard(movie) {
   if (movie.director) metaParts.push(movie.director);
   meta.textContent = metaParts.join(' · ');
 
+  const hint = document.createElement('span');
+  hint.className = 'card-info-hint';
+  hint.textContent = 'ℹ Details';
+
   overlay.appendChild(title);
   overlay.appendChild(meta);
   frame.appendChild(img);
   frame.appendChild(overlay);
+  frame.appendChild(hint);
   card.appendChild(frame);
 
   return card;
@@ -1110,6 +1183,19 @@ function showInfoPill() {
 
   $('#pill-synopsis').textContent = movie.synopsis || 'No synopsis available.';
 
+  const enrichBtn = $('#pill-enrich');
+  if (enrichBtn) {
+    if (movie.synopsis) {
+      enrichBtn.classList.add('hidden');
+      enrichBtn.onclick = null;
+    } else {
+      enrichBtn.classList.remove('hidden');
+      enrichBtn.disabled = false;
+      enrichBtn.textContent = 'Fetch synopsis';
+      enrichBtn.onclick = () => enrichCurrentMovie(movie.slug);
+    }
+  }
+
   $('#pill-cast').textContent = movie.cast?.length
     ? 'Cast: ' + movie.cast.slice(0, 5).join(', ')
     : '';
@@ -1121,7 +1207,45 @@ function hideInfoPill() {
   $('#info-pill-overlay').classList.add('hidden');
 }
 
+async function enrichCurrentMovie(slug) {
+  const btn = $('#pill-enrich');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Fetching…';
+  }
+  try {
+    const res = await api(`/movies/${encodeURIComponent(slug)}/enrich`, { method: 'POST' });
+    if (res?.movie) {
+      const index = state.deck.findIndex((movie) => movie.slug === slug);
+      if (index >= 0) state.deck[index] = { ...state.deck[index], ...res.movie };
+      showInfoPill();
+    }
+  } catch (err) {
+    showToast(err.message || 'Could not fetch details');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Fetch synopsis';
+    }
+  }
+}
+
 // ==================== SWIPE ====================
+
+function reportWriteback(action, slug, status, error) {
+  if (!state.username || !state.encryptedSession) return;
+  api('/actions/writeback', {
+    method: 'POST',
+    sessionToken: state.encryptedSession,
+    body: {
+      user_id: state.username,
+      movie_slug: slug,
+      action,
+      status,
+      error: error || null,
+    },
+  }).catch(() => {});
+}
 
 async function executeSwipe(action) {
   if (state.isSyncing || state.deck.length === 0 || state.currentIndex >= state.deck.length) return;
@@ -1165,14 +1289,19 @@ async function executeSwipe(action) {
 
       if (extensionBridge.presentSignals.length) {
         requestExtensionSwipe(action, movie.slug, 3000).then((result) => {
-          if (!result?.lbSynced) {
+          const synced = Boolean(result?.lbSynced);
+          reportWriteback(action, movie.slug, synced ? 'synced' : 'queued', synced ? null : result?.error);
+          if (!synced) {
             syncQueue.enqueue({ action, slug: movie.slug });
+            showToast('Saved locally — queued for Letterboxd sync');
           }
-        }).catch(() => {
+        }).catch((err) => {
+          reportWriteback(action, movie.slug, 'failed', err?.message);
           syncQueue.enqueue({ action, slug: movie.slug });
         });
       } else {
         syncQueue.enqueue({ action, slug: movie.slug });
+        reportWriteback(action, movie.slug, 'queued');
         showToast(`Saved to ${action === 'watchlist' ? 'Watchlist' : 'Watched'} (queued for sync)`);
       }
     }

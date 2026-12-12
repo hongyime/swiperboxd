@@ -535,6 +535,36 @@
         "title": "ExtensionSyncStatusRequest",
         "type": "object"
       },
+      "GuestSessionResponse": {
+        "properties": {
+          "encrypted_session_cookie": {
+            "title": "Encrypted Session Cookie",
+            "type": "string"
+          },
+          "mode": {
+            "const": "guest",
+            "default": "guest",
+            "title": "Mode",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "username",
+          "encrypted_session_cookie"
+        ],
+        "title": "GuestSessionResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -573,6 +603,26 @@
           "user_id"
         ],
         "title": "IngestStartRequest",
+        "type": "object"
+      },
+      "MergeGuestRequest": {
+        "properties": {
+          "guest_id": {
+            "minLength": 1,
+            "title": "Guest Id",
+            "type": "string"
+          },
+          "guest_token": {
+            "minLength": 1,
+            "title": "Guest Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guest_id",
+          "guest_token"
+        ],
+        "title": "MergeGuestRequest",
         "type": "object"
       },
       "PublicSessionRequest": {
@@ -622,6 +672,18 @@
       },
       "PublicSyncRequest": {
         "properties": {
+          "source_username": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Username"
+          },
           "user_id": {
             "minLength": 1,
             "title": "User Id",
@@ -702,6 +764,68 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WritebackEventRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "watchlist",
+              "log"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "extension_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extension Version"
+          },
+          "movie_slug": {
+            "minLength": 1,
+            "title": "Movie Slug",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "synced",
+              "queued",
+              "failed",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "minLength": 1,
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "movie_slug",
+          "action",
+          "status"
+        ],
+        "title": "WritebackEventRequest",
         "type": "object"
       }
     }
@@ -824,6 +948,53 @@
         "summary": "Submit Swipe Action"
       }
     },
+    "/actions/writeback": {
+      "post": {
+        "operationId": "record_writeback_event_actions_writeback_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WritebackEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Writeback Event"
+      }
+    },
     "/api/cron/backfill-scrapes": {
       "get": {
         "description": "Backfill ONLY:\n1. Old placeholder movies (from before metadata-during-sync fix)\n2. Under-scraped lists\n\nThis is now a cleanup job, not the primary metadata source.",
@@ -834,9 +1005,15 @@
             "name": "max_movies",
             "required": false,
             "schema": {
-              "default": 1,
-              "title": "Max Movies",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Movies"
             }
           },
           {
@@ -890,9 +1067,15 @@
             "name": "max_movies",
             "required": false,
             "schema": {
-              "default": 1,
-              "title": "Max Movies",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Movies"
             }
           },
           {
@@ -1058,6 +1241,38 @@
         "operationId": "sync_users_cron_get",
         "parameters": [
           {
+            "in": "query",
+            "name": "max_users",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Users"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_pages",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Pages"
+            }
+          },
+          {
             "in": "header",
             "name": "Authorization",
             "required": false,
@@ -1103,6 +1318,38 @@
         "description": "Iterate every user with a stored Letterboxd session and refresh their\nwatchlist + diary. Runs from Vercel even though Letterboxd may 403 AWS IPs \u2014\nthe extension is the reliable channel, but we keep this as best-effort so\nthe catalog stays fresh when a given proxy tier does make it through.",
         "operationId": "sync_users_cron_post",
         "parameters": [
+          {
+            "in": "query",
+            "name": "max_users",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Users"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_pages",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Pages"
+            }
+          },
           {
             "in": "header",
             "name": "Authorization",
@@ -1799,6 +2046,71 @@
         "summary": "Extension User History"
       }
     },
+    "/auth/guest-session": {
+      "post": {
+        "operationId": "create_guest_session_auth_guest_session_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Create Guest Session"
+      }
+    },
+    "/auth/merge-guest": {
+      "post": {
+        "operationId": "merge_guest_session_auth_merge_guest_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeGuestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge Guest Session"
+      }
+    },
     "/auth/public-session": {
       "post": {
         "description": "Register or start a public session using only a Letterboxd username.\n\nNo session cookie required. Generates an encrypted token with {\"u\": username, \"public\": True}.",
@@ -2022,6 +2334,38 @@
         "summary": "Discovery Profiles"
       }
     },
+    "/downloads/swiperboxd-sync.zip": {
+      "get": {
+        "operationId": "download_extension_downloads_swiperboxd_sync_zip_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Extension"
+      }
+    },
+    "/extension/version.json": {
+      "get": {
+        "operationId": "extension_version_extension_version_json_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Extension Version"
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -2187,6 +2531,22 @@
           }
         },
         "summary": "Start Ingest"
+      }
+    },
+    "/install": {
+      "get": {
+        "operationId": "install_page_install_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Install Page"
       }
     },
     "/lists/catalog": {
@@ -2396,6 +2756,52 @@
           }
         },
         "summary": "List Deck"
+      }
+    },
+    "/movies/{slug}/enrich": {
+      "post": {
+        "operationId": "enrich_movie_movies__slug__enrich_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-Token",
+            "required": true,
+            "schema": {
+              "title": "X-Session-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enrich Movie"
       }
     },
     "/users/{username}/sync-status": {

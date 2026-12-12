@@ -64,17 +64,16 @@ async function worker({ enabled = true, period = 15 } = {}) {
       vm.runInContext(`globalThis.__verifyHtml = ${JSON.stringify(html)};`, context);
       vm.runInContext('fetchLetterboxdPage = async (path) => { globalThis.__verifyPaths.push(path); return globalThis.__verifyHtml; };', context);
       const result = await vm.runInContext(
-        `verifyWatchlistContainsSlug(${JSON.stringify(username)}, ${JSON.stringify(movieSlug)}, ${JSON.stringify(opts || {})})`,
+        `verifyWatchlistContainsSlug(${JSON.stringify(username)}, ${JSON.stringify(movieSlug)}, ${JSON.stringify(opts ?? 2)})`,
         context,
       );
       return { result: clone(result), paths: clone(vm.runInContext('globalThis.__verifyPaths.slice()', context)) };
     } };
 }
 
-test('watchlist verification fetches page 1 once and finds the slug', async () => {
+test('watchlist verification finds the slug on page 1', async () => {
   const w = await worker();
-  const bigOpts = { maxPages: 8, maxProbes: 3, includeGenericPath: true };
-  const { result, paths } = await w.verify('u', 'target', bigOpts, '<li data-film-slug="target"></li>');
+  const { result, paths } = await w.verify('u', 'target', 2, '<li data-film-slug="target"></li>');
   assert.deepEqual(paths, ['/u/watchlist/']);
   assert.equal(result.verified, true);
   assert.equal(result.reason, 'found_on_page_1');
@@ -85,13 +84,12 @@ test('message listener keeps async response channels open', async () => {
   assert.equal(w.hooks.message({ type: 'PING' }, {}, () => {}), true);
 });
 
-test('watchlist verification fetches page 1 once and reports a miss', async () => {
+test('watchlist verification checks the first two pages and reports a miss', async () => {
   const w = await worker();
-  const bigOpts = { maxPages: 8, maxProbes: 3, includeGenericPath: true };
-  const { result, paths } = await w.verify('u', 'target', bigOpts, '<li data-film-slug="other"></li>');
-  assert.deepEqual(paths, ['/u/watchlist/']);
+  const { result, paths } = await w.verify('u', 'target', 2, '<li data-film-slug="other"></li>');
+  assert.deepEqual(paths, ['/u/watchlist/', '/u/watchlist/page/2/']);
   assert.equal(result.verified, false);
-  assert.equal(result.reason, 'slug_not_found_on_page_1');
+  assert.equal(result.reason, 'slug_not_found_in_watchlist');
 });
 
 test('enabling automatic sync schedules six hours and preserves an existing correct deadline', async () => {

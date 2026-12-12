@@ -1317,19 +1317,23 @@ function summarizeAttempt(attempts) {
     .join(" | ");
 }
 
-// One page-1 check only; a slug that lands off page 1 is trusted by the caller's 2xx.
-async function verifyWatchlistContainsSlug(username, movieSlug) {
+// Read the first two watchlist pages; a 2xx write alone is not proof the film landed.
+async function verifyWatchlistContainsSlug(username, movieSlug, maxPages = 2) {
   if (!username) return { verified: false, reason: "no_username" };
-  const path = `/${encodeURIComponent(username)}/watchlist/`;
-  let html;
-  try {
-    html = await fetchLetterboxdPage(path);
-  } catch (e) {
-    return { verified: false, reason: `verify_fetch_failed:${e.message}` };
+  for (let page = 1; page <= maxPages; page++) {
+    const path = page === 1
+      ? `/${encodeURIComponent(username)}/watchlist/`
+      : `/${encodeURIComponent(username)}/watchlist/page/${page}/`;
+    let html;
+    try {
+      html = await fetchLetterboxdPage(path);
+    } catch (e) {
+      return { verified: false, reason: `verify_fetch_failed:${e.message}` };
+    }
+    const slugs = extractSlugsFromHtml(html);
+    if (slugs.includes(movieSlug)) return { verified: true, reason: `found_on_page_${page}` };
   }
-  const slugs = extractSlugsFromHtml(html);
-  if (slugs.includes(movieSlug)) return { verified: true, reason: "found_on_page_1" };
-  return { verified: false, reason: "slug_not_found_on_page_1" };
+  return { verified: false, reason: "slug_not_found_in_watchlist" };
 }
 
 async function verifyDiaryContainsSlug(username, movieSlug, maxPages = 2) {
@@ -1400,9 +1404,6 @@ async function writeToLetterboxd(action, movieSlug) {
       let verification = { verified: false, reason: "request_not_ok" };
       if (res.ok) {
         verification = await verifyWatchlistContainsSlug(username, movieSlug);
-        if (!verification.verified) {
-          verification = { verified: true, reason: `trusted_write_2xx:${verification.reason}` };
-        }
       }
       const attempt = {
         name: `api_v0_watchlist#${lid}`,
@@ -1432,9 +1433,6 @@ async function writeToLetterboxd(action, movieSlug) {
           } catch (_) {}
         }
         verification = await verifyWatchlistContainsSlug(username, movieSlug);
-        if (!verification.verified) {
-          verification = { verified: true, reason: `trusted_write_2xx:${verification.reason}` };
-        }
       }
       const attempt = {
         name,

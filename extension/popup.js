@@ -194,6 +194,66 @@ el("connect-btn").addEventListener("click", async () => {
   }
 });
 
+el("test-btn").addEventListener("click", async () => {
+  logLine("log", "Testing connection…");
+  const lbCookie = await checkLetterboxdSession();
+  logLine("log", lbCookie ? "Letterboxd: signed in" : "Letterboxd: NOT signed in");
+  const cfg = await getStorage();
+  const apiBase = normalizeApiBase(el("api-base").value.trim() || DEFAULT_API_BASE);
+  if (!apiBase) {
+    logLine("log", "ERROR: invalid API base");
+    return;
+  }
+  try {
+    const res = await fetch(`${apiBase}/health`, { credentials: "omit" });
+    logLine("log", `Swiperboxd API: HTTP ${res.status}`);
+  } catch (e) {
+    logLine("log", `Swiperboxd API: unreachable (${e.message})`);
+  }
+  const stateResp = await safeSendMessage({ type: "GET_STATE" });
+  logLine("log", `Background worker: ${stateResp?.state ? "responding" : "no state"}`);
+  logLine("log", cfg.username ? `Connected as ${cfg.username}` : "Not connected to Swiperboxd");
+});
+
+el("retry-btn").addEventListener("click", async () => {
+  const lbCookie = await checkLetterboxdSession();
+  if (!lbCookie) { logLine("log", "ERROR: not signed in to Letterboxd"); return; }
+  await persistSyncOptions();
+  const cfg = await getStorage();
+  logLine("log", "Retrying sync…");
+  const resp = await safeSendMessage({
+    type: "START_SYNC",
+    syncWatchlist: cfg.syncWatchlist !== false,
+    syncDiary: cfg.syncDiary !== false,
+  });
+  if (!resp?.ok) logLine("log", `ERROR: ${resp?.error || "could not start"}`);
+});
+
+el("diagnostics-btn").addEventListener("click", async () => {
+  const cfg = await getStorage();
+  const stateResp = await safeSendMessage({ type: "GET_STATE" });
+  const logData = await chrome.storage.local.get(SYNC_LOG_KEY);
+  const diagnostics = {
+    generatedAt: new Date().toISOString(),
+    extensionVersion: chrome.runtime.getManifest().version,
+    userAgent: navigator.userAgent,
+    apiBase: cfg.apiBase || DEFAULT_API_BASE,
+    username: cfg.username || null,
+    hasSessionToken: Boolean(cfg.sessionToken),
+    autoSync: Boolean(cfg.autoSync),
+    workerState: stateResp?.state || null,
+    recentLog: (Array.isArray(logData[SYNC_LOG_KEY]) ? logData[SYNC_LOG_KEY] : []).slice(-100),
+  };
+  const blob = new Blob([JSON.stringify(diagnostics, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `swiperboxd-diagnostics-${Date.now()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  logLine("log", "Diagnostics exported (session token redacted)");
+});
+
 el("save-api-base").addEventListener("click", async () => {
   const apiBase = normalizeApiBase(el("api-base").value.trim() || DEFAULT_API_BASE);
   if (!apiBase) {

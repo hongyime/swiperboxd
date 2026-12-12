@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14181c" />
+  <link rel="icon" type="image/svg+xml" href="/web/logo.svg" />
+  <title>Install Swiperboxd Sync</title>
+  <link rel="stylesheet" href="/web/styles.css" />
+  <style>
+    .install-page { max-width: 640px; margin: 0 auto; padding: 3rem 1.25rem; }
+    .install-page h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    .install-page > p { color: var(--text-secondary); margin-bottom: 2rem; }
+    .install-step {
+      display: flex; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .install-step .n {
+      flex: 0 0 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+      background: var(--accent-green); color: #07130b; font-weight: 700;
+    }
+    .install-step .body strong { display: block; margin-bottom: 0.25rem; }
+    .install-step .body span, .install-step .body p { color: var(--text-secondary); font-size: 0.92rem; line-height: 1.55; }
+    .install-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 2rem 0; }
+    .install-status { margin: 1rem 0; padding: 0.9rem 1rem; border-radius: 12px; background: var(--bg-secondary); color: var(--text-secondary); }
+    .install-status.ok { color: var(--accent-green); }
+    code { background: rgba(255,255,255,0.06); padding: 0.1rem 0.35rem; border-radius: 4px; }
+    a { color: var(--accent-blue); }
+  </style>
+</head>
+<body>
+  <main class="install-page">
+    <h1>Install Swiperboxd Sync</h1>
+    <p>The extension writes your swipes to Letterboxd using your own browser session. It is distributed as a ZIP; no store account is needed.</p>
+
+    <div class="install-actions">
+      <a class="btn-primary" href="/downloads/swiperboxd-sync.zip" download>Download ZIP</a>
+      <a class="btn-secondary" href="/">Back to Swiperboxd</a>
+    </div>
+
+    <div id="install-status" class="install-status">Checking for the extension…</div>
+
+    <section>
+      <div class="install-step">
+        <span class="n">1</span>
+        <div class="body">
+          <strong>Download and extract</strong>
+          <span>Download the ZIP above, then extract it to a folder you will keep.</span>
+        </div>
+      </div>
+      <div class="install-step">
+        <span class="n">2</span>
+        <div class="body">
+          <strong>Open Chrome extensions</strong>
+          <span>Go to <code>chrome://extensions</code> and turn on <strong>Developer mode</strong>.</span>
+        </div>
+      </div>
+      <div class="install-step">
+        <span class="n">3</span>
+        <div class="body">
+          <strong>Load the extracted folder</strong>
+          <span>Click <strong>Load unpacked</strong> and select the extracted folder that contains <code>manifest.json</code>.</span>
+        </div>
+      </div>
+      <div class="install-step">
+        <span class="n">4</span>
+        <div class="body">
+          <strong>Sign in and connect</strong>
+          <span>Sign in to <a href="https://letterboxd.com" target="_blank" rel="noopener">letterboxd.com</a> in Chrome, then return to Swiperboxd and click <strong>Connect via Extension</strong>.</span>
+        </div>
+      </div>
+    </section>
+
+    <p style="margin-top:2rem;font-size:0.85rem;color:var(--text-secondary)">
+      Chrome will warn that this is an unpacked extension. That is expected. Updates require downloading the ZIP again and clicking <strong>Reload</strong> on the extension card.
+    </p>
+  </main>
+  <script>
+    const status = document.getElementById('install-status');
+    let sawPresence = false;
+    window.addEventListener('message', (event) => {
+      if (event.source !== window) return;
+      const data = event.data;
+      if (data?.type !== 'SWIPERBOXD_EXT_PRESENT') return;
+      sawPresence = true;
+      status.textContent = data.version
+        ? `Extension ${data.version} is installed and active.`
+        : 'Extension is installed and active.';
+      status.classList.add('ok');
+    });
+    setTimeout(() => {
+      if (!sawPresence) {
+        status.textContent = 'Extension not detected yet. If you just installed it, reload this page.';
+      }
+    }, 1500);
+  </script>
+</body>
+</html>

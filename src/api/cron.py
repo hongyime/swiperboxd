@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from datetime import datetime, timezone
 from fastapi import APIRouter, Header, HTTPException
 from typing import Literal
@@ -156,6 +157,8 @@ def _decrypt_user_session(encrypted_session: str) -> str | None:
 @router.post("/sync-users", operation_id="sync_users_cron_post")
 async def sync_users_cron(
     authorization: str | None = Header(default=None, alias="Authorization"),
+    max_users: int | None = None,
+    max_pages: int | None = None,
 ):
     """Iterate every user with a stored Letterboxd session and refresh their
     watchlist + diary. Runs from Vercel even though Letterboxd may 403 AWS IPs —
@@ -168,19 +171,39 @@ async def sync_users_cron(
     store = _get_store()
 
     try:
-        sessions = store.get_all_user_sessions()
+        configured_batch = max(1, int(os.getenv("SYNC_USERS_BATCH", "5")))
+    except ValueError:
+        configured_batch = 5
+    batch_limit = max(1, min(int(max_users if max_users is not None else configured_batch), 50))
+    try:
+        time_budget = float(os.getenv("SYNC_USERS_TIME_BUDGET_SECONDS", "20"))
+    except ValueError:
+        time_budget = 20.0
+    try:
+        configured_pages = max(1, int(os.getenv("SYNC_USERS_MAX_PAGES", "2")))
+    except ValueError:
+        configured_pages = 2
+    max_pages = max(1, min(int(max_pages if max_pages is not None else configured_pages), 10))
+
+    try:
+        due = getattr(store, "get_users_due_for_sync", None)
+        sessions = due(limit=batch_limit) if due else store.get_all_user_sessions()[:batch_limit]
     except Exception as exc:
         print(f"[cron/sync-users] failed to load sessions: {exc}", flush=True)
         raise internal_error("sessions_unavailable", exc) from exc
 
-    if sessions:
-        sessions.sort(key=lambda entry: entry.get("user_id") or entry.get("username") or "")
-        sessions = [sessions[datetime.now(timezone.utc).toordinal() % len(sessions)]]
-    max_pages = 1
-    print(f"[cron/sync-users] processing {len(sessions)} user (max_pages={max_pages})", flush=True)
+    started = time.monotonic()
+    print(
+        f"[cron/sync-users] processing up to {len(sessions)} user(s) "
+        f"(max_pages={max_pages}, budget={time_budget}s)",
+        flush=True,
+    )
 
     per_user = []
     for idx, entry in enumerate(sessions, 1):
+        if time.monotonic() - started > time_budget:
+            print(f"[cron/sync-users] time budget exhausted before user {idx}; remaining will run next tick", flush=True)
+            break
         username = entry.get("username")
         user_id = entry.get("user_id") or username
         encrypted = entry.get("encrypted_session")
@@ -217,6 +240,12 @@ async def sync_users_cron(
             print(f"  diary failed: {exc}", flush=True)
 
         per_user.append(user_stats)
+        mark = getattr(store, "mark_user_synced", None)
+        if mark:
+            try:
+                mark(username)
+            except Exception as exc:
+                print(f"[cron/sync-users] mark_user_synced failed for {username}: {exc}", flush=True)
 
     total_wl = sum(u.get("watchlist", 0) for u in per_user)
     total_diary = sum(u.get("diary", 0) for u in per_user)
@@ -234,7 +263,7 @@ async def sync_users_cron(
 @router.post("/backfill-scrapes", operation_id="backfill_scrapes_cron_post")
 async def backfill_scrapes_cron(
     authorization: str | None = Header(default=None, alias="Authorization"),
-    max_movies: int = 1,
+    max_movies: int | None = None,
 ):
     """Backfill ONLY:
     1. Old placeholder movies (from before metadata-during-sync fix)
@@ -247,9 +276,13 @@ async def backfill_scrapes_cron(
     scraper = HttpLetterboxdScraper(timeout_seconds=2.0)
     store = _get_store()
 
-    # One page fetch can take up to the provider timeout, so keep scheduled
-    # cleanup to one film and leave multi-page list scraping to the extension.
-    max_movies = 1
+    # Keep scheduled cleanup bounded; the scrape worker handles bulk metadata.
+    try:
+        configured = int(os.getenv("BACKFILL_MAX_MOVIES", "1"))
+    except ValueError:
+        configured = 1
+    requested = max_movies if max_movies is not None else configured
+    max_movies = max(1, min(int(requested), 50))
 
     # ── Movies: Only placeholders (legacy cleanup) ────────────────────────
     movie_stats = {"targeted": 0, "fetched": 0, "failed": 0}

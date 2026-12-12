@@ -257,6 +257,7 @@ window.addEventListener("message", (event) => {  // nosemgrep: javascript.browse
 window.postMessage({
   type: "SWIPERBOXD_EXT_PRESENT",
   source: "content-script",
+  version: typeof chrome.runtime.getManifest === 'function' ? chrome.runtime.getManifest().version : null,
   href: window.location.href,
   emittedAt: Date.now(),
 }, window.location.origin);
