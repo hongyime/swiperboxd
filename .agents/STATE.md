@@ -1,12 +1,17 @@
 # Current work
 
-Branch `feat/all-tracks` implements all tracks A–G: guest sessions + merge,
+All tracks A–G are on `main` via PR #264 (merge commit
+`553d020c39419616fc7626b059ee85595eced20d`): guest sessions + merge,
 poster/details/enrich UX, ZIP extension install flow, Letterboxd-style theme,
 scrape queue worker + GitHub workflows, write-back tracking, bounded user sync,
-and migration/config cleanup. PR #264 is open; required checks Build and Vercel
-pass. Local gates: 300 Python passed / 8 skipped, coverage 78.61%, ruff/mypy/
-eslint clean, extension Node tests 16/16, visual/a11y 6/6. CodeScene advisory
-quality gate fails on complexity and is not a required check; no merge yet.
+and migration/config cleanup. Required checks Build and Vercel passed; Vercel
+production is ready. Production migrations `009`–`011` are applied. Scrape
+worker `48913371730` and Sync users `48913698592` passed `workflow_dispatch`.
+GitHub `CRON_SECRET`, `SWIPERBOXD_BASE_URL`, `SUPABASE_*`, `SUPABASE_DB_URL`
+presence was verified. Local gates: 300 Python passed / 8 skipped, coverage
+78.61%, ruff/mypy/eslint clean, extension Node tests 16/16, visual/a11y 6/6.
+CodeScene advisory check itself failed on complexity; review threads were resolved
+for explicit merge request, not because CodeScene became green.
 
 ## 2026-12-11 — all tracks
 
