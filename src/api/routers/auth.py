@@ -40,14 +40,26 @@ def health():
     store_type = "SupabaseStore" if is_supabase_configured() else "InMemoryStore"
     return {"status": "ok", "app": "swiperboxd", "store": store_type}
 
+def _require_cron_secret(authorization: str | None) -> None:
+    """Server-side-only guard: migrations run in production, but only with
+    the cron bearer secret (same secret Vercel/GH cron jobs already use)."""
+    secret = os.getenv("CRON_SECRET") or os.getenv("VERCEL_CRON_SECRET")
+    if not secret:
+        raise HTTPException(status_code=500, detail={"code": "server_misconfigured"})
+    provided = None
+    if authorization and authorization.lower().startswith("bearer "):
+        provided = authorization[7:].strip()
+    if provided != secret:
+        raise HTTPException(status_code=403, detail={"code": "invalid_cron_secret"})
+
+
 @router.post("/db/migrate")
-def migrate_database(verified_user: str = Depends(app_module.verify_session)):
+def migrate_database(authorization: str | None = Header(default=None, alias="Authorization")):
     """
-    Run database migrations. Development only — blocked in production.
-    Requires a valid session token (X-Session-Token header).
+    Run database migrations. Allowed in production, but only with
+    `Authorization: Bearer <CRON_SECRET>` — never a user session token.
     """
-    if os.getenv("APP_ENV", "development") == "production":
-        raise HTTPException(status_code=403, detail={"code": "not_available_in_production"})
+    _require_cron_secret(authorization)
 
     if not is_supabase_configured():
         raise HTTPException(

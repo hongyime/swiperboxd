@@ -68,6 +68,11 @@ if is_supabase_configured():
     store = SupabaseStore()
     print("[startup] store=SupabaseStore", flush=True)
 else:
+    if os.getenv("APP_ENV", "development") == "production":
+        raise RuntimeError(
+            "[startup] APP_ENV=production but SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY "
+            "missing — refusing ephemeral InMemoryStore in production"
+        )
     from .store import InMemoryStore
     store = InMemoryStore()
     print("[startup] store=InMemoryStore (Supabase not configured)", flush=True)
