@@ -23,7 +23,7 @@ re-login with Playwright and push the fresh cookie back into Supabase:
     python scripts/periodic_sync.py --refresh-my-session hongyime
 
 This opens Chromium, waits for you to log in, extracts the cookie, encrypts
-it with MASTER_ENCRYPTION_KEY, and writes it to users.letterboxd_session.
+it with the SUPABASE_SERVICE_ROLE_KEY-derived key, writes to users.letterboxd_session.
 
 Usage
 -----
@@ -64,10 +64,10 @@ ENV_FILE = repo_root / ".env"
 # ── Session management ────────────────────────────────────────────────────────
 
 def _decrypt_session(encrypted: str) -> str | None:
-    from src.api.security import decrypt_session_cookie
-    master_key = os.getenv("MASTER_ENCRYPTION_KEY")
+    from src.api.security import decrypt_session_cookie, get_master_key
+    master_key = get_master_key()
     if not master_key:
-        print("[sync] MASTER_ENCRYPTION_KEY not set — cannot decrypt user sessions")
+        print("[sync] signing key not configured — cannot decrypt user sessions")
         return None
     try:
         raw = decrypt_session_cookie(encrypted, master_key)
@@ -81,10 +81,10 @@ def _decrypt_session(encrypted: str) -> str | None:
 
 
 def _encrypt_session_for_storage(username: str, raw_cookie: str) -> str | None:
-    from src.api.security import encrypt_session_cookie
-    master_key = os.getenv("MASTER_ENCRYPTION_KEY")
+    from src.api.security import encrypt_session_cookie, get_master_key
+    master_key = get_master_key()
     if not master_key:
-        print("[sync] MASTER_ENCRYPTION_KEY not set — cannot encrypt new session")
+        print("[sync] signing key not configured — cannot encrypt new session")
         return None
     payload = json.dumps({"u": username, "c": raw_cookie})
     return encrypt_session_cookie(payload, master_key)
