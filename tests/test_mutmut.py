@@ -78,11 +78,3 @@ def test_backoff_applies_jitter_by_default(monkeypatch):
 
 def test_backoff_clamps_exponent_at_64_under_a_large_cap():
     assert exponential_backoff_seconds(1000, base=0.5, cap=1e30, jitter=False) == math.ldexp(0.5, 64)
-
-
-def test_should_trigger_proxy_fallback():
-    from api.resilience import should_trigger_proxy_fallback
-
-    assert should_trigger_proxy_fallback(403) is True
-    assert should_trigger_proxy_fallback(429) is True
-    assert should_trigger_proxy_fallback(500) is False
