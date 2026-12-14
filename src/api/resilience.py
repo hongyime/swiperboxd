@@ -13,7 +13,3 @@ def exponential_backoff_seconds(attempt: int, base: float = 0.5, cap: float = 30
     if not jitter:
         return value
     return value * (0.5 + random.random() * 0.5)  # nosec B311
-
-
-def should_trigger_proxy_fallback(status_code: int) -> bool:
-    return status_code in {403, 429}

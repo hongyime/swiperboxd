@@ -10,7 +10,6 @@ from typing import Protocol
 import httpx
 from bs4 import BeautifulSoup
 
-from ..proxy_manager import ProxyManager
 
 
 @dataclass
@@ -241,8 +240,6 @@ class HttpLetterboxdScraper:
         # Default session cookie used as tier-1 on every request when set.
         # Pass session_cookie= at construction or set scraper.session_cookie later.
         self.session_cookie: str | None = session_cookie
-        self._proxy_manager = ProxyManager()
-        print(f"[proxy] Initialized proxy manager for {self.base_url}", flush=True)
 
     # Browser headers sent on every request to avoid bot detection.
     _BROWSER_HEADERS = {
@@ -272,71 +269,32 @@ class HttpLetterboxdScraper:
         params: dict | None = None,
         session_cookie: str | None = None,
     ) -> httpx.Response:
-        # Fall back to the scraper-level default cookie when no per-call cookie given
+        """Fetch *url* directly, with the Letterboxd session cookie when given.
+
+        Proxy tiers (WebShare/Scrape.do) were removed: GitHub-hosted runners
+        fetch public pages fine, and the extension covers logged-in scraping
+        from the user's own browser. Rate-limit statuses and transport errors
+        raise RuntimeError("all_tiers_failed") — the string is kept because
+        auth cookie classification and the seed script match on it.
+        """
         if session_cookie is None:
             session_cookie = self.session_cookie
-        """Fetch *url* through the 4-tier fallback chain.
-
-        Tier 1: session-cookie + direct  (only when session_cookie is provided)
-        Tier 2: WebShare rotating proxy  (+ cookie if available)
-        Tier 3: Scrape.do URL-wrapping service
-        Tier 4: raw direct request
-
-        Returns the first response with a non-rate-limit status code.
-        Raises RuntimeError("all_tiers_failed") when every tier is exhausted.
-        """
-        base_kwargs = {
+        client_kwargs: dict = {
             "timeout": self.timeout_seconds,
             "follow_redirects": True,
             "headers": self._BROWSER_HEADERS,
         }
-        for tier_name, extra in self._proxy_manager.iter_tiers(url, session_cookie):
-            extra = dict(extra)  # copy — don't mutate the list entry
-            scrape_do_url = extra.pop("scrape_do_url", None)
-            scrape_do_token = extra.pop("scrape_do_token", None)
-            if scrape_do_url is not None:
-                # ScrapeDo wraps the target URL — query params must be baked
-                # into the target before URL-encoding, not appended to the API URL.
-                if params:
-                    from urllib.parse import urlencode, quote as _quote
-                    target_with_params = f"{url}?{urlencode(params)}"
-                    request_url = f"http://api.scrape.do/?token={scrape_do_token}&url={_quote(target_with_params, safe='')}"
-                else:
-                    request_url = scrape_do_url
-                request_params = None  # already baked into the URL
-            else:
-                request_url = url
-                request_params = params
-            client_kwargs = {**base_kwargs, **extra}
-            try:
-                with httpx.Client(**client_kwargs) as client:
-                    resp = client.get(request_url, params=request_params)  # nosec B113
-                # Scrape.do-specific errors (401 = bad token, 402 = quota exhausted)
-                # These are NOT proxied-site errors — they come from Scrape.do itself.
-                if tier_name == "scrape_do" and resp.status_code in {401, 402}:
-                    self._proxy_manager.record_scrape_do_response(scrape_do_token, resp.status_code)
-                    self._proxy_manager.record_failure_for(tier_name)
-                    print(
-                        f"[scraper] tier=scrape_do status={resp.status_code} "
-                        f"token=...{(scrape_do_token or '')[-8:]} url={url} → next tier",
-                        flush=True,
-                    )
-                    continue
-                if resp.status_code in self._RATE_LIMIT_STATUSES:
-                    print(
-                        f"[scraper] tier={tier_name} status={resp.status_code} url={url} → next tier",
-                        flush=True,
-                    )
-                    self._proxy_manager.record_failure_for(tier_name)
-                    continue
-                self._proxy_manager.record_success_for(tier_name)
-                if tier_name not in ("cookie", "direct"):
-                    print(f"[scraper] tier={tier_name} OK url={url}", flush=True)
-                return resp
-            except (httpx.TimeoutException, httpx.ProxyError) as exc:
-                print(f"[scraper] tier={tier_name} error={exc!r} url={url} → next tier", flush=True)
-                self._proxy_manager.record_failure_for(tier_name)
-        raise RuntimeError("all_tiers_failed")
+        if session_cookie:
+            client_kwargs["cookies"] = {"letterboxd.user.CURRENT": session_cookie}
+        try:
+            with httpx.Client(**client_kwargs) as client:
+                resp = client.get(url, params=params)  # nosec B113
+        except httpx.HTTPError as exc:
+            raise RuntimeError("all_tiers_failed") from exc
+        if resp.status_code in self._RATE_LIMIT_STATUSES:
+            print(f"[scraper] status={resp.status_code} url={url} -> rate_limited", flush=True)
+            raise RuntimeError("all_tiers_failed")
+        return resp
 
     def login(self, username: str, password: str) -> str:
         with httpx.Client(

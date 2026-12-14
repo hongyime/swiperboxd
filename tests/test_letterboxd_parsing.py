@@ -10,7 +10,6 @@ from src.api.providers.letterboxd import (
     _parse_member_count,
     extract_slugs_from_rss,
 )
-from src.api.proxy_manager import ProxyManager
 from src.api.security import encrypt_session_cookie
 from src.api.store import _movie_needs_backfill, normalize_movie_record
 
@@ -164,47 +163,7 @@ def test_extract_username_from_cookie_rejects_sign_in_redirect():
     assert app_module._extract_username_from_cookie("cookie", fetch=lambda *_a, **_k: response) is None
 
 
-class _FakeWebShare:
-    def get_proxy_url(self):
-        return "http://proxy.test"
-
-    def record_failure(self):
-        pass
 
 
-class _FakeScrapeDo:
-    has_active = True
-
-    def next_token(self):
-        return "token"
-
-    def build_url(self, token, target_url):
-        return f"http://scrape.test/?token={token}&url={target_url}"
 
 
-def _manager():
-    manager = ProxyManager()
-    manager._webshare = _FakeWebShare()
-    manager._scrape_do = _FakeScrapeDo()
-    return manager
-
-
-def test_iter_tiers_orders_all_four_tiers_and_ends_with_direct():
-    tiers = _manager().iter_tiers("https://letterboxd.com/films/", session_cookie="cookie")
-    assert [name for name, _ in tiers] == ["cookie", "webshare", "scrape_do", "direct"]
-    assert tiers[0][1]["cookies"]["letterboxd.user.CURRENT"] == "cookie"
-    assert "scrape_do_url" in tiers[2][1]
-    assert tiers[3][1] == {}
-
-
-def test_iter_tiers_omits_cookie_tier_without_cookie():
-    tiers = _manager().iter_tiers("https://letterboxd.com/films/")
-    assert [name for name, _ in tiers] == ["webshare", "scrape_do", "direct"]
-
-
-def test_iter_tiers_always_returns_direct_when_every_tier_is_circuit_open():
-    manager = _manager()
-    for tier in ("cookie", "webshare", "scrape_do"):
-        for _ in range(manager._SKIP_THRESHOLD):
-            manager.record_failure_for(tier)
-    assert [name for name, _ in manager.iter_tiers("https://letterboxd.com/", "cookie")] == ["direct"]

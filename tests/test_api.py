@@ -14,7 +14,7 @@ os.environ["SUPABASE_URL"] = ""
 os.environ["SUPABASE_SERVICE_ROLE_KEY"] = ""
 
 from src.api.app import app
-from src.api.resilience import exponential_backoff_seconds, should_trigger_proxy_fallback
+from src.api.resilience import exponential_backoff_seconds
 from src.api.security import decrypt_session_cookie, encrypt_session_cookie
 
 
@@ -516,9 +516,6 @@ def test_old_format_token_is_rejected():
 
 
 def test_resilience_helpers():
-    assert should_trigger_proxy_fallback(429)
-    assert should_trigger_proxy_fallback(403)
-    assert not should_trigger_proxy_fallback(500)
     assert exponential_backoff_seconds(2, jitter=False) == 2.0
 
 
