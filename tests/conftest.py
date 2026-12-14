@@ -21,7 +21,8 @@ os.environ["SCRAPER_BACKEND"] = "mock"
 os.environ["APP_ENV"] = "test"
 os.environ["MASTER_ENCRYPTION_KEY"] = "test-master-key-32-bytes-padding!"
 for name in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "REDIS_URL", "QSTASH_URL",
-             "QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY", "QSTASH_NEXT_SIGNING_KEY"):
+             "QSTASH_TOKEN", "QSTASH_CURRENT_SIGNING_KEY", "QSTASH_NEXT_SIGNING_KEY",
+             "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"):
     if LIVE_SUPABASE and name in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"):
         continue
     os.environ[name] = ""
