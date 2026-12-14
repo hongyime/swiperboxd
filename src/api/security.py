@@ -23,7 +23,7 @@ def get_master_key() -> str | None:
     legacy = os.getenv("MASTER_ENCRYPTION_KEY", "").strip()
     if legacy:
         return legacy
-    if os.getenv("APP_ENV", "development") == "production":
+    if os.getenv("APP_ENV") == "production":
         return None
     return _DEV_KEY
 

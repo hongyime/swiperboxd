@@ -10,10 +10,12 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from api.resilience import exponential_backoff_seconds
 from api.security import (
+    _DEV_KEY,
     _derive_fernet_key,
     decrypt_session_cookie,
     decrypt_session_token,
     encrypt_session_cookie,
+    get_master_key,
 )
 
 KEY = "test-master-key-32-bytes-padding!"
@@ -78,3 +80,51 @@ def test_backoff_applies_jitter_by_default(monkeypatch):
 
 def test_backoff_clamps_exponent_at_64_under_a_large_cap():
     assert exponential_backoff_seconds(1000, base=0.5, cap=1e30, jitter=False) == math.ldexp(0.5, 64)
+
+
+def test_get_master_key_service_key_wins_and_is_stripped(monkeypatch):
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "  service-material  ")
+    monkeypatch.setenv("MASTER_ENCRYPTION_KEY", "legacy-material")
+    monkeypatch.setenv("APP_ENV", "production")
+
+    assert get_master_key() == "service-material"
+
+
+def test_get_master_key_legacy_when_no_service_key(monkeypatch):
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "   ")
+    monkeypatch.setenv("MASTER_ENCRYPTION_KEY", "  legacy-material  ")
+    monkeypatch.setenv("APP_ENV", "production")
+
+    assert get_master_key() == "legacy-material"
+
+
+def test_get_master_key_production_without_keys_is_none(monkeypatch):
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    monkeypatch.setenv("MASTER_ENCRYPTION_KEY", "   ")
+    monkeypatch.setenv("APP_ENV", "production")
+
+    assert get_master_key() is None
+
+
+def test_get_master_key_dev_fallback_outside_production(monkeypatch):
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    monkeypatch.delenv("MASTER_ENCRYPTION_KEY", raising=False)
+    monkeypatch.setenv("APP_ENV", "test")
+
+    assert get_master_key() == _DEV_KEY
+
+
+def test_get_master_key_unset_service_key_uses_legacy(monkeypatch):
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.setenv("MASTER_ENCRYPTION_KEY", "legacy-material")
+    monkeypatch.setenv("APP_ENV", "production")
+
+    assert get_master_key() == "legacy-material"
+
+
+def test_get_master_key_unset_app_env_is_non_production(monkeypatch):
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.delenv("MASTER_ENCRYPTION_KEY", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
+
+    assert get_master_key() == _DEV_KEY
