@@ -1156,14 +1156,22 @@ class SupabaseStore:
             "ingest_progress_updated_at": datetime.now(timezone.utc).isoformat(),
         }, on_conflict="user_id").execute()
 
+    def _redis_get_text(self, key: str) -> str | None:
+        """Redis GET with fallback semantics: None on miss or Redis error."""
+        if self._redis is None:
+            return None
+        try:
+            return self._redis.get(key)
+        except httpx.HTTPError:
+            return None
+
     def get_ingest_progress(self, user_id: str) -> int:
-        if self._redis is not None:
+        raw = self._redis_get_text(f"swiper:ingest:progress:{user_id}")
+        if raw is not None:
             try:
-                raw = self._redis.get(f"swiper:ingest:progress:{user_id}")
-                if raw is not None:
-                    value = int(raw)
-                    return value if -1 <= value <= 100 else 0
-            except (httpx.HTTPError, ValueError):
+                value = int(raw)
+                return value if -1 <= value <= 100 else 0
+            except ValueError:
                 pass
         response = (self.client.table("user_throttle").select("ingest_progress")
                     .eq("user_id", user_id).limit(1).execute())
@@ -1188,13 +1196,12 @@ class SupabaseStore:
         }, on_conflict="user_id").execute()
 
     def get_ingest_error(self, user_id: str) -> dict | None:
-        if self._redis is not None:
+        raw = self._redis_get_text(f"swiper:ingest:error:{user_id}")
+        if raw is not None:
             try:
-                raw = self._redis.get(f"swiper:ingest:error:{user_id}")
-                if raw is not None:
-                    error = json.loads(raw)
-                    return dict(error) if isinstance(error, dict) else None
-            except (httpx.HTTPError, ValueError):
+                error = json.loads(raw)
+                return dict(error) if isinstance(error, dict) else None
+            except ValueError:
                 pass
         response = (self.client.table("user_throttle").select("ingest_error")
                     .eq("user_id", user_id).limit(1).execute())

@@ -17,6 +17,18 @@ def _require_env(name: str) -> str:
     return value
 
 
+def _require_signing_key() -> str:
+    key = get_master_key()
+    if not key:
+        raise RuntimeError("missing_env:SUPABASE_SERVICE_ROLE_KEY")
+    return key
+
+
+def _ingest_headers(user_id: str, signing_key: str) -> dict[str, str]:
+    token = encrypt_session_cookie(json.dumps({"u": user_id, "c": "smoke"}), signing_key)
+    return {"X-Session-Token": token}
+
+
 def main() -> int:
     # Requires a pre-obtained Letterboxd session cookie (letterboxd.user.CURRENT from browser DevTools).
     user = os.getenv("TEST_TARGET_USERNAME") or os.getenv("LETTERBOXD_USERNAME")
@@ -25,9 +37,7 @@ def main() -> int:
         print("ERROR missing TEST_TARGET_USERNAME + TEST_SESSION_COOKIE (or LETTERBOXD_USERNAME + LETTERBOXD_SESSION_COOKIE)")
         return 1
 
-    signing_key = get_master_key()
-    if not signing_key:
-        raise RuntimeError("missing_env:SUPABASE_SERVICE_ROLE_KEY")
+    signing_key = _require_signing_key()
 
     client = TestClient(app)
 
@@ -38,12 +48,7 @@ def main() -> int:
     assert profiles.status_code == 200, profiles.text
 
     user_id = "smoke-user"
-    ingest_headers = {
-        "X-Session-Token": encrypt_session_cookie(
-            json.dumps({"u": user_id, "c": "smoke"}),
-            signing_key,
-        )
-    }
+    ingest_headers = _ingest_headers(user_id, signing_key)
     ingest = client.post("/ingest/start", json={"user_id": user_id, "source": "trending", "depth_pages": 2})
     assert ingest.status_code == 200, ingest.text
     deadline = time.time() + 3
