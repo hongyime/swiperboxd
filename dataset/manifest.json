@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-12-14T16:54:52.199466+00:00",
+  "source": "supabase:movies,list_summaries,list_memberships",
+  "files": {
+    "movies.jsonl": {
+      "rows": 7795,
+      "sha256": "2b5e2d6f29e4e5221a1ca9d0bc6f6a89486593ff130b6ea9ceba70879d2a6374"
+    },
+    "lists.jsonl": {
+      "rows": 4749,
+      "sha256": "8e91c6c6d26fd6a4d290ac136b06b6f4e964054fa2f475f200a534edd43598b2"
+    },
+    "memberships.jsonl": {
+      "rows": 27691,
+      "sha256": "5bfba4b14dc0aaa47106744fd2f0dd6aa0644cf48fb5d78c0d74dc4acf94e941"
+    }
+  }
+}
