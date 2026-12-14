@@ -1,5 +1,10 @@
 """POST /db/migrate runs in production behind CRON_SECRET, never a session."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from src.api.app import app
@@ -66,3 +71,26 @@ def test_migrate_without_configured_secret_is_server_error(monkeypatch):
 
     assert response.status_code == 500
     assert response.json()["code"] == "server_misconfigured"
+
+
+def test_app_refuses_production_without_supabase():
+    env = {
+        **os.environ,
+        "APP_ENV": "production",
+        "SUPABASE_URL": "",
+        "SUPABASE_SERVICE_ROLE_KEY": "",
+        "SCRAPER_BACKEND": "mock",
+        "PYTHON_DOTENV_DISABLED": "1",
+        "PYTHONPATH": ".",
+    }
+    proc = subprocess.run(
+        [sys.executable, "-c", "import src.api.app"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=Path(__file__).parent.parent,
+        timeout=60,
+    )
+
+    assert proc.returncode != 0
+    assert "refusing ephemeral InMemoryStore" in proc.stderr

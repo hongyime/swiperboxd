@@ -162,3 +162,81 @@ def test_supabase_store_falls_back_to_postgres_on_redis_error():
     assert store.should_rate_limit("erin", lock_ms=500) == (False, 0)
     assert calls and calls[0][0] == "throttle_claim"
     assert json.dumps(calls[0][1])  # params recorded, no exception leaked
+
+
+class _BrokenRedis:
+    def claim(self, *_a, **_k):
+        raise httpx.ConnectError("down", request=httpx.Request("POST", "https://fake"))
+
+    def set(self, *_a, **_k):
+        raise httpx.ConnectError("down", request=httpx.Request("POST", "https://fake"))
+
+    def get(self, *_a, **_k):
+        raise httpx.ConnectError("down", request=httpx.Request("POST", "https://fake"))
+
+    def delete(self, *_a, **_k):
+        raise httpx.ConnectError("down", request=httpx.Request("POST", "https://fake"))
+
+
+class _PgClient:
+    """Minimal PostgREST stand-in recording calls, returning one PG row."""
+
+    def __init__(self):
+        self.calls = []
+
+    def rpc(self, name, params):
+        self.calls.append(("rpc", name, params))
+
+        class _Exec:
+            def execute(self_inner):
+                class _Resp:
+                    data = True
+
+                return _Resp()
+
+        return _Exec()
+
+    def table(self, name):
+        client = self
+
+        class _Table:
+            def upsert(self, row, **kw):
+                client.calls.append(("upsert", name, row))
+                return self
+
+            def select(self, *_a, **_k):
+                return self
+
+            def eq(self, *_a, **_k):
+                return self
+
+            def limit(self, *_a, **_k):
+                return self
+
+            def execute(self):
+                class _Resp:
+                    data = [{"ingest_progress": 3, "ingest_error": {"code": "pg"}}]
+
+                return _Resp()
+
+        return _Table()
+
+
+def test_all_supabase_store_throttle_methods_fall_back_to_postgres():
+    store = object.__new__(SupabaseStore)
+    store._redis = _BrokenRedis()
+    store.client = _PgClient()
+
+    store.set_ingest_progress("frank", 80)
+    assert store.get_ingest_progress("frank") == 3
+    store.set_ingest_error("frank", {"code": "x"})
+    assert store.get_ingest_error("frank") == {"code": "pg"}
+    assert store.should_rate_limit("frank", lock_ms=500) == (False, 0)
+    assert store.allow_scrape_request("frank", 2.0) == (True, 0.0)
+    assert store.claim_ingest("frank") is True
+    store.release_ingest("frank")
+
+    kinds = [call[:2] for call in store.client.calls]
+    assert ("upsert", "user_throttle") in kinds
+    assert ("rpc", "throttle_claim") in kinds
+    assert ("rpc", "throttle_release") in kinds
