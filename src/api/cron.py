@@ -10,7 +10,7 @@ from fastapi import APIRouter, Header, HTTPException
 from typing import Literal
 
 from .providers.letterboxd import HttpLetterboxdScraper
-from .security import decrypt_session_cookie
+from .security import decrypt_session_cookie, get_master_key
 from .errors import internal_error, log_failure
 
 router = APIRouter()
@@ -136,9 +136,9 @@ async def cron_health():
 
 def _decrypt_user_session(encrypted_session: str) -> str | None:
     """Decrypt a stored session blob and return the raw Letterboxd cookie, or None."""
-    master_key = os.getenv("MASTER_ENCRYPTION_KEY")
+    master_key = get_master_key()
     if not master_key:
-        print("[cron] MASTER_ENCRYPTION_KEY not set — cannot decrypt sessions", flush=True)
+        print("[cron] signing key not configured — cannot decrypt sessions", flush=True)
         return None
     try:
         raw = decrypt_session_cookie(encrypted_session, master_key)

@@ -15,33 +15,8 @@ class _Response:
         self.url = url
 
 
-class _RecordingProxyManager:
-    def __init__(self, tiers=()):
-        self.tiers = list(tiers)
-        self.calls = []
-        self.successes = []
-        self.failures = []
-        self.scrape_do_responses = []
-
-    def iter_tiers(self, url, session_cookie=None):
-        self.calls.append((url, session_cookie))
-        return list(self.tiers)
-
-    def record_success_for(self, tier):
-        self.successes.append(tier)
-
-    def record_failure_for(self, tier):
-        self.failures.append(tier)
-
-    def record_scrape_do_response(self, token, status_code):
-        self.scrape_do_responses.append((token, status_code))
-
-
-def _scraper(proxy=None, **kwargs):
-    scraper = HttpLetterboxdScraper(base_url="https://letterboxd.com", **kwargs)
-    if proxy is not None:
-        scraper._proxy_manager = proxy
-    return scraper
+def _scraper(**kwargs):
+    return HttpLetterboxdScraper(base_url="https://letterboxd.com", **kwargs)
 
 
 def _install_client(monkeypatch, responses, calls):
@@ -89,100 +64,57 @@ def test_init_reads_env_and_sanitises(monkeypatch):
     assert explicit.session_cookie == "s"
 
 
-def test_fetch_direct_tier_passes_params(monkeypatch):
-    proxy = _RecordingProxyManager([("direct", {})])
+def test_fetch_passes_params_without_cookies_by_default(monkeypatch):
     response = _Response(text="ok")
     calls = []
     _install_client(monkeypatch, [response], calls)
 
-    result = _scraper(proxy)._fetch("https://letterboxd.com/x", params={"page": 2})
+    result = _scraper()._fetch("https://letterboxd.com/x", params={"page": 2})
 
     assert result is response
-    assert proxy.successes == ["direct"]
     init_kwargs = calls[0][1]
     assert init_kwargs["follow_redirects"] is True
     assert init_kwargs["timeout"] == 20.0
+    assert "cookies" not in init_kwargs
     assert calls[1] == ("get", "https://letterboxd.com/x", {"page": 2})
 
 
-def test_fetch_uses_default_cookie_and_cookie_tier(monkeypatch):
-    proxy = _RecordingProxyManager([("cookie", {"cookies": {"letterboxd.user.CURRENT": "cookie-1"}})])
+def test_fetch_uses_default_cookie(monkeypatch):
     calls = []
     _install_client(monkeypatch, [_Response()], calls)
 
-    _scraper(proxy, session_cookie="cookie-1")._fetch("https://letterboxd.com/x")
+    _scraper(session_cookie="cookie-1")._fetch("https://letterboxd.com/x")
 
-    assert proxy.calls == [("https://letterboxd.com/x", "cookie-1")]
     assert calls[0][1]["cookies"] == {"letterboxd.user.CURRENT": "cookie-1"}
 
 
 def test_fetch_explicit_cookie_overrides_default(monkeypatch):
-    proxy = _RecordingProxyManager([("direct", {})])
-    _install_client(monkeypatch, [_Response()], [])
-    _scraper(proxy, session_cookie="default")._fetch("https://letterboxd.com/x", session_cookie="explicit")
-    assert proxy.calls[-1] == ("https://letterboxd.com/x", "explicit")
-
-
-def test_fetch_retries_rate_limited_tiers(monkeypatch):
-    proxy = _RecordingProxyManager([
-        ("cookie", {"cookies": {}}),
-        ("webshare", {"proxy": "http://p"}),
-        ("direct", {}),
-    ])
-    _install_client(monkeypatch, [_Response(429), _Response(503), _Response(200)], [])
-
-    assert _scraper(proxy)._fetch("https://letterboxd.com/x").status_code == 200
-    assert proxy.failures == ["cookie", "webshare"]
-    assert proxy.successes == ["direct"]
-
-
-def test_fetch_raises_when_all_tiers_fail(monkeypatch):
-    proxy = _RecordingProxyManager([("direct", {})])
-    _install_client(monkeypatch, [_Response(403)], [])
-
-    with pytest.raises(RuntimeError, match="all_tiers_failed"):
-        _scraper(proxy)._fetch("https://letterboxd.com/x")
-    assert proxy.failures == ["direct"]
-
-
-def test_fetch_scrape_do_bakes_query_params(monkeypatch):
-    proxy = _RecordingProxyManager([
-        ("scrape_do", {"scrape_do_url": "http://api.scrape.do/?token=tok&url=x", "scrape_do_token": "tok"}),
-    ])
     calls = []
     _install_client(monkeypatch, [_Response()], calls)
-
-    _scraper(proxy)._fetch("https://letterboxd.com/list/", params={"page": 2})
-
-    expected = "http://api.scrape.do/?token=tok&url=https%3A%2F%2Fletterboxd.com%2Flist%2F%3Fpage%3D2"
-    assert calls[0][0] == "init"
-    assert "scrape_do_url" not in calls[0][1]
-    assert calls[1] == ("get", expected, None)
-    assert proxy.successes == ["scrape_do"]
+    _scraper(session_cookie="default")._fetch("https://letterboxd.com/x", session_cookie="explicit")
+    assert calls[0][1]["cookies"] == {"letterboxd.user.CURRENT": "explicit"}
 
 
-def test_fetch_scrape_do_without_params_and_401_fallback(monkeypatch):
-    proxy = _RecordingProxyManager([
-        ("scrape_do", {"scrape_do_url": "http://api.scrape.do/?token=tok&url=x", "scrape_do_token": "tok"}),
-        ("direct", {}),
-    ])
-    calls = []
-    _install_client(monkeypatch, [_Response(401), _Response(200)], calls)
+@pytest.mark.parametrize("status", [403, 429, 502, 503, 504])
+def test_fetch_raises_on_rate_limited_status(monkeypatch, status):
+    _install_client(monkeypatch, [_Response(status)], [])
 
-    assert _scraper(proxy)._fetch("https://letterboxd.com/x").status_code == 200
-    assert calls[1] == ("get", "http://api.scrape.do/?token=tok&url=x", None)
-    assert proxy.scrape_do_responses == [("tok", 401)]
-    assert proxy.failures == ["scrape_do"]
+    with pytest.raises(RuntimeError, match="all_tiers_failed"):
+        _scraper()._fetch("https://letterboxd.com/x")
 
 
-@pytest.mark.parametrize("error", [httpx.TimeoutException("t"), httpx.ProxyError("p")])
-def test_fetch_retries_transport_errors(monkeypatch, error):
-    proxy = _RecordingProxyManager([("direct", {}), ("direct", {})])
-    _install_client(monkeypatch, [error, _Response(200)], [])
+def test_fetch_returns_non_rate_limited_status(monkeypatch):
+    _install_client(monkeypatch, [_Response(404)], [])
 
-    assert _scraper(proxy)._fetch("https://letterboxd.com/x").status_code == 200
-    assert proxy.failures == ["direct"]
-    assert proxy.successes == ["direct"]
+    assert _scraper()._fetch("https://letterboxd.com/x").status_code == 404
+
+
+@pytest.mark.parametrize("error", [httpx.TimeoutException("t"), httpx.ConnectError("c", request=httpx.Request("GET", "https://letterboxd.com"))])
+def test_fetch_raises_on_transport_error(monkeypatch, error):
+    _install_client(monkeypatch, [error], [])
+
+    with pytest.raises(RuntimeError, match="all_tiers_failed"):
+        _scraper()._fetch("https://letterboxd.com/x")
 
 
 def _install_login_client(monkeypatch, page_text, response, cookie=None):

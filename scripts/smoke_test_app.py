@@ -7,7 +7,7 @@ import time
 from fastapi.testclient import TestClient
 
 from src.api.app import app
-from src.api.security import encrypt_session_cookie
+from src.api.security import encrypt_session_cookie, get_master_key
 
 
 def _require_env(name: str) -> str:
@@ -15,6 +15,18 @@ def _require_env(name: str) -> str:
     if not value:
         raise RuntimeError(f"missing_env:{name}")
     return value
+
+
+def _require_signing_key() -> str:
+    key = get_master_key()
+    if not key:
+        raise RuntimeError("missing_env:SUPABASE_SERVICE_ROLE_KEY")
+    return key
+
+
+def _ingest_headers(user_id: str, signing_key: str) -> dict[str, str]:
+    token = encrypt_session_cookie(json.dumps({"u": user_id, "c": "smoke"}), signing_key)
+    return {"X-Session-Token": token}
 
 
 def main() -> int:
@@ -25,7 +37,7 @@ def main() -> int:
         print("ERROR missing TEST_TARGET_USERNAME + TEST_SESSION_COOKIE (or LETTERBOXD_USERNAME + LETTERBOXD_SESSION_COOKIE)")
         return 1
 
-    _require_env("MASTER_ENCRYPTION_KEY")
+    signing_key = _require_signing_key()
 
     client = TestClient(app)
 
@@ -36,12 +48,7 @@ def main() -> int:
     assert profiles.status_code == 200, profiles.text
 
     user_id = "smoke-user"
-    ingest_headers = {
-        "X-Session-Token": encrypt_session_cookie(
-            json.dumps({"u": user_id, "c": "smoke"}),
-            os.environ["MASTER_ENCRYPTION_KEY"],
-        )
-    }
+    ingest_headers = _ingest_headers(user_id, signing_key)
     ingest = client.post("/ingest/start", json={"user_id": user_id, "source": "trending", "depth_pages": 2})
     assert ingest.status_code == 200, ingest.text
     deadline = time.time() + 3

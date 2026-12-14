@@ -1861,7 +1861,7 @@
     },
     "/api/extension/register": {
       "post": {
-        "description": "Self-register an extension install using the user's Letterboxd cookie.\n\nFlow:\n  1. Validate the cookie against letterboxd.com/settings/\n  2. Parse the signed-in username out of the HTML response\n  3. Encrypt the cookie with MASTER_ENCRYPTION_KEY + persist to Supabase\n  4. Return a Swiperboxd session token + the resolved username\n\nNeeds no prior interaction with the web app.",
+        "description": "Self-register an extension install using the user's Letterboxd cookie.\n\nFlow:\n  1. Validate the cookie against letterboxd.com/settings/\n  2. Parse the signed-in username out of the HTML response\n  3. Encrypt the cookie with the SUPABASE_SERVICE_ROLE_KEY-derived key + persist\n  4. Return a Swiperboxd session token + the resolved username\n\nNeeds no prior interaction with the web app.",
         "operationId": "extension_register_api_extension_register_post",
         "requestBody": {
           "content": {
@@ -2191,16 +2191,23 @@
     },
     "/db/migrate": {
       "post": {
-        "description": "Run database migrations. Development only \u2014 blocked in production.\nRequires a valid session token (X-Session-Token header).",
+        "description": "Run database migrations. Allowed in production, but only with\n`Authorization: Bearer <CRON_SECRET>` \u2014 never a user session token.",
         "operationId": "migrate_database_db_migrate_post",
         "parameters": [
           {
             "in": "header",
-            "name": "X-Session-Token",
-            "required": true,
+            "name": "Authorization",
+            "required": false,
             "schema": {
-              "title": "X-Session-Token",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
             }
           }
         ],

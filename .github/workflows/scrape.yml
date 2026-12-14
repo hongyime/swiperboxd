@@ -32,4 +32,13 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SCRAPE_MAX_JOBS: "50"
           SCRAPE_TIME_BUDGET_SECONDS: "600"
-        run: python scripts/scrape_worker.py
+        run: |
+          set -eo pipefail
+          python scripts/scrape_worker.py | tee /tmp/scrape-summary.json
+          {
+            echo "## Scrape worker result"
+            echo '```json'
+            tail -n 1 /tmp/scrape-summary.json
+            echo '```'
+            echo "Success rate is jobs_done / (jobs_done + jobs_failed) for this run; full history in scrape_runs."
+          } >> "$GITHUB_STEP_SUMMARY"

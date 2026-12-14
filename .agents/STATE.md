@@ -1,5 +1,8 @@
 # Current work
 
+## 2026-12-15 — full-send plan (branch feat/full-send-plan)
+Owner decisions implemented: prod /db/migrate allowed behind CRON_SECRET (session tokens no longer accepted); session signing key derived from SUPABASE_SERVICE_ROLE_KEY (MASTER_ENCRYPTION_KEY legacy-only fallback, tokens rotate once on deploy); public username mode kept frictionless (accepted risk documented in SECURITY.md); WebShare/Scrape.do proxy tiers deleted (direct GH-runner + extension scraping); Upstash Redis (REST pipeline) now backs SupabaseStore throttle/ingest state with Postgres fallback (live-verified claim/set/get); catalog datasets export weekly to the new orphan `data` branch (collect-dataset.yml, be6881b) while Supabase keeps user state + serving tables. Local gates: pytest 285 passed (2 fixed: mutmut proxy case removed, OpenAPI snapshot refreshed), node 60/60, mutmut 70/70 zero survivors, ruff/mypy/eslint clean. Deferred: T10/T11 god-module splits + app/router cycle, T13 logging/ruff ratchet, postdeploy-smoke auto-trigger. Pending manual: set UPSTASH_REDIS_REST_URL/TOKEN in Vercel prod env to activate Redis there (falls back to Postgres until then).
+
 All tracks A–G are on `main` via PR #264 (merge commit
 `553d020c39419616fc7626b059ee85595eced20d`): guest sessions + merge,
 poster/details/enrich UX, ZIP extension install flow, Letterboxd-style theme,

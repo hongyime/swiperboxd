@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 
-from .security import decrypt_session_token
+from .security import decrypt_session_token, get_master_key
 from .providers.letterboxd import HttpLetterboxdScraper, MockLetterboxdScraper
 from .database import is_supabase_configured
 from .store import normalize_movie_record
@@ -68,6 +68,11 @@ if is_supabase_configured():
     store = SupabaseStore()
     print("[startup] store=SupabaseStore", flush=True)
 else:
+    if os.getenv("APP_ENV", "development") == "production":
+        raise RuntimeError(
+            "[startup] APP_ENV=production but SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY "
+            "missing — refusing ephemeral InMemoryStore in production"
+        )
     from .store import InMemoryStore
     store = InMemoryStore()
     print("[startup] store=InMemoryStore (Supabase not configured)", flush=True)
@@ -253,7 +258,7 @@ def verify_session(x_session_token: str = Header(..., alias="X-Session-Token")) 
     Tokens are Fernet(json.dumps({"u": username, "c": session_cookie})) with a
     30-day TTL. Legacy non-JSON tokens are rejected.
     """
-    master_key = os.getenv("MASTER_ENCRYPTION_KEY")
+    master_key = get_master_key()
     if not master_key:
         raise HTTPException(status_code=500, detail={"code": "server_misconfigured"})
     try:

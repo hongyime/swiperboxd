@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-15: Full-send plan shipped on feat/full-send-plan. Prod migrations now require CRON_SECRET bearer (not session tokens, not APP_ENV-blocked); Fernet signing derives from SUPABASE_SERVICE_ROLE_KEY with legacy MASTER_ENCRYPTION_KEY fallback; public-mode impersonation accepted and documented in SECURITY.md; proxy tiers (WebShare/Scrape.do) deleted after probe evidence GH runners reach Letterboxd direct; Upstash Redis adopted for throttle/ingest state behind Store protocol with Postgres fallback; public catalog datasets versioned on orphan `data` branch via weekly collect-dataset.yml while Supabase keeps user state and serving tables.
+
 - 2026-12-09: Added an explicit `SWIPER_LIVE_SUPABASE=1` opt-in for the two live SupabaseStore tests. Default suites still strip credentials and block remote sockets; opt-in resolves and allows only Supabase host IPs. Live tests passed after seeding the FK-required synthetic movie; all synthetic rows were deleted and counted as zero afterwards. Verified full Stryker 73.41%, mutmut 51/51, coverage 65.28%, mobile/dark a11y 6/6, and a 7-request read-only production load sample without failures.
 
 - 2026-11-14: Use the existing membership batch APIs in the filter pipeline and one `genre_preferences` upsert per swipe; collapse duplicate genre labels to their accumulated score and retain best-effort logging on a single batch failure.

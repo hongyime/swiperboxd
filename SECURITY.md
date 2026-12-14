@@ -13,6 +13,19 @@ Please include:
 
 You will receive a response within 48 hours. Please allow reasonable time to patch before public disclosure.
 
+## Accepted risks (owner decision, 2026-12-14)
+
+Swiperboxd deliberately keeps a frictionless public mode: `POST /auth/public-session`
+issues a session token for any Letterboxd username with no proof of ownership, and
+deck/discovery reads key off a `user_id` query parameter. Anyone can therefore act
+as any username for watchlist/diary/exclusions and infer another user's seen-set
+from a filtered deck. This is accepted for a films-only app; server-side-only
+operations are NOT part of the acceptance — `POST /db/migrate` requires
+`CRON_SECRET`, cron endpoints require the same bearer secret, and stored Letterboxd
+cookies are encrypted with a key derived from `SUPABASE_SERVICE_ROLE_KEY`
+(no separate `MASTER_ENCRYPTION_KEY`). Revisit if accounts ever gate paid features
+or private data.
+
 ## Automated Security
 
 - **TruffleHog** scans every push and PR for accidentally committed secrets

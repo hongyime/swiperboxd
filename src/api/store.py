@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import random
 import threading
 import time
@@ -7,7 +8,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
+import httpx
+
 from .database import get_supabase_client
+from .redis_state import RedisState, get_redis_state
 
 
 def normalize_movie_record(movie: dict) -> dict:
@@ -641,6 +645,7 @@ class SupabaseStore:
 
     def __init__(self):
         self.client = get_supabase_client()
+        self._redis: RedisState | None = get_redis_state()
         self.ingest_progress = {}
         self.ingest_errors = {}
         self.last_action_at = {}
@@ -1139,13 +1144,35 @@ class SupabaseStore:
     def set_ingest_progress(self, user_id: str, value: int) -> None:
         """Persist ingest progress so polling can use any serverless instance."""
         progress = -1 if value == -1 else max(0, min(100, value))
+        if self._redis is not None:
+            try:
+                self._redis.set(f"swiper:ingest:progress:{user_id}", str(progress), 3600)
+                return
+            except httpx.HTTPError:
+                pass  # fall through to Postgres
         self.client.table("user_throttle").upsert({
             "user_id": user_id,
             "ingest_progress": progress,
             "ingest_progress_updated_at": datetime.now(timezone.utc).isoformat(),
         }, on_conflict="user_id").execute()
 
+    def _redis_get_text(self, key: str) -> str | None:
+        """Redis GET with fallback semantics: None on miss or Redis error."""
+        if self._redis is None:
+            return None
+        try:
+            return self._redis.get(key)
+        except httpx.HTTPError:
+            return None
+
     def get_ingest_progress(self, user_id: str) -> int:
+        raw = self._redis_get_text(f"swiper:ingest:progress:{user_id}")
+        if raw is not None:
+            try:
+                value = int(raw)
+                return value if -1 <= value <= 100 else 0
+            except ValueError:
+                pass
         response = (self.client.table("user_throttle").select("ingest_progress")
                     .eq("user_id", user_id).limit(1).execute())
         rows = response.data or []
@@ -1153,12 +1180,29 @@ class SupabaseStore:
         return value if isinstance(value, int) and -1 <= value <= 100 else 0
 
     def set_ingest_error(self, user_id: str, error: dict | None) -> None:
+        if self._redis is not None:
+            try:
+                key = f"swiper:ingest:error:{user_id}"
+                if error:
+                    self._redis.set(key, json.dumps(dict(error)), 3600)
+                else:
+                    self._redis.delete(key)
+                return
+            except httpx.HTTPError:
+                pass
         self.client.table("user_throttle").upsert({
             "user_id": user_id,
             "ingest_error": dict(error) if error else None,
         }, on_conflict="user_id").execute()
 
     def get_ingest_error(self, user_id: str) -> dict | None:
+        raw = self._redis_get_text(f"swiper:ingest:error:{user_id}")
+        if raw is not None:
+            try:
+                error = json.loads(raw)
+                return dict(error) if isinstance(error, dict) else None
+            except ValueError:
+                pass
         response = (self.client.table("user_throttle").select("ingest_error")
                     .eq("user_id", user_id).limit(1).execute())
         rows = response.data or []
@@ -1166,7 +1210,15 @@ class SupabaseStore:
         return dict(error) if isinstance(error, dict) else None
 
     def should_rate_limit(self, user_id: str, lock_ms: int = 500) -> tuple[bool, int]:
-        """Atomically claim a swipe slot in the database."""
+        """Atomically claim a swipe slot (Redis first, Postgres fallback)."""
+        if self._redis is not None:
+            try:
+                claimed = self._redis.claim(
+                    f"swiper:throttle:action:{user_id}", int(lock_ms)
+                )
+                return (False, 0) if claimed else (True, int(lock_ms))
+            except httpx.HTTPError:
+                pass
         response = self.client.rpc("throttle_claim", {
             "p_user_id": user_id,
             "p_column": "last_action_at",
@@ -1177,7 +1229,16 @@ class SupabaseStore:
         return True, int(lock_ms)
 
     def allow_scrape_request(self, user_id: str, min_interval_seconds: float = 1.0) -> tuple[bool, float]:
-        """Atomically claim a scrape slot in the database."""
+        """Atomically claim a scrape slot (Redis first, Postgres fallback)."""
+        if self._redis is not None:
+            try:
+                claimed = self._redis.claim(
+                    f"swiper:throttle:scrape:{user_id}",
+                    int(float(min_interval_seconds) * 1000),
+                )
+                return (True, 0.0) if claimed else (False, float(min_interval_seconds))
+            except httpx.HTTPError:
+                pass
         response = self.client.rpc("throttle_claim", {
             "p_user_id": user_id,
             "p_column": "last_scrape_at",
@@ -1189,6 +1250,13 @@ class SupabaseStore:
 
     def claim_ingest(self, user_id: str) -> bool:
         """Atomically claim the ingest lease; stale after 120 s."""
+        if self._redis is not None:
+            try:
+                return self._redis.claim(
+                    f"swiper:ingest:running:{user_id}", 120_000
+                )
+            except httpx.HTTPError:
+                pass
         response = self.client.rpc("throttle_claim", {
             "p_user_id": user_id,
             "p_column": "ingest_running_at",
@@ -1197,6 +1265,12 @@ class SupabaseStore:
         return bool(response.data)
 
     def release_ingest(self, user_id: str) -> None:
+        if self._redis is not None:
+            try:
+                self._redis.delete(f"swiper:ingest:running:{user_id}")
+                return
+            except httpx.HTTPError:
+                pass
         self.client.rpc("throttle_release", {"p_user_id": user_id}).execute()
 
     def record_genre_preference(self, user_id: str, genres: list[str]) -> None:
