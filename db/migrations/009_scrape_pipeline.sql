@@ -2,8 +2,6 @@
 -- The queue lets a GitHub Actions worker (residential or hosted runner) pull
 -- work instead of scraping everything in one serverless request.
 
-begin;
-
 alter table public.movies
   add column if not exists metadata_status text not null default 'placeholder';
 
@@ -94,5 +92,3 @@ revoke all on public.scrape_runs from anon, authenticated;
 grant select, insert, update, delete on public.scrape_jobs to service_role;
 grant select, insert, update, delete on public.scrape_runs to service_role;
 grant usage, select on sequence public.scrape_jobs_id_seq to service_role;
-
-commit;
