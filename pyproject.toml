@@ -41,7 +41,11 @@ where = ["src"]
 pythonpath = [".", "src"]
 
 [tool.ruff.lint]
-select = ["E9", "F63", "F7", "F82"]
+select = ["E9", "F63", "F7", "F82", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S107", "S608"]
+"scripts/smoke_test_app.py" = ["S101"]
 
 [tool.mypy]
 ignore_missing_imports = true
@@ -50,7 +54,6 @@ disable_error_code = [
   "annotation-unchecked",
   "arg-type",
   "assignment",
-  "attr-defined",
   "call-arg",
   "has-type",
   "index",

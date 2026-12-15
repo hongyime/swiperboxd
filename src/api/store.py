@@ -887,7 +887,7 @@ class SupabaseStore:
                         "movie_slug": slug
                     }).execute()
                 except Exception:
-                    pass  # nosec B110
+                    print(f"[store] placeholder movie insert failed for {slug}", flush=True)
                 raise ValueError(
                     f"Cannot add {slug} to watchlist: movie metadata not found. "
                     f"Fetch metadata first using scraper.metadata_for_slugs(['{slug}'])"
@@ -930,7 +930,7 @@ class SupabaseStore:
                         "movie_slug": slug
                     }).execute()
                 except Exception:
-                    pass  # nosec B110
+                    print(f"[store] placeholder movie insert failed for {slug}", flush=True)
                 raise ValueError(
                     f"Cannot add {slug} to diary: movie metadata not found. "
                     f"Fetch metadata first using scraper.metadata_for_slugs(['{slug}'])"

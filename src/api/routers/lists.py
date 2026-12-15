@@ -170,7 +170,7 @@ async def manual_refresh_lists(verified_user: str = Depends(app_module.verify_se
             raise HTTPException(
                 status_code=503,
                 detail={"code": "letterboxd_rate_limited", "message": "Letterboxd is rate limiting our requests"}
-            )
+            ) from e
         raise
     except Exception as e:
         raise internal_error("refresh_failed", e) from e

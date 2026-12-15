@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Callable, Literal
+from collections.abc import Mapping
+from typing import Callable, Literal, Protocol
 
 from dotenv import load_dotenv
 
@@ -143,10 +144,18 @@ def _matches_profile(profile: str, movie: dict) -> bool:
         return False
 
 
+class _FetchedPage(Protocol):
+    """Structural shape of an HTTP response used by session validation."""
+
+    status_code: int
+    text: str
+    headers: Mapping[str, str]
+
+
 def _validate_letterboxd_session(
     username: str,
     session_cookie: str,
-    fetch: Callable[..., object] | None = None,
+    fetch: Callable[..., _FetchedPage] | None = None,
 ) -> None:
     """Validate a Letterboxd session cookie by hitting the settings page (auth-gated).
 
@@ -186,7 +195,7 @@ def _validate_letterboxd_session(
 
 def _extract_username_from_cookie(
     session_cookie: str,
-    fetch: Callable[..., object] | None = None,
+    fetch: Callable[..., _FetchedPage] | None = None,
 ) -> str | None:
     """Fetch the Letterboxd settings page with the given cookie and parse out the
     signed-in username. Returns None if the cookie is invalid or parsing fails.
@@ -263,13 +272,13 @@ def verify_session(x_session_token: str = Header(..., alias="X-Session-Token")) 
         raise HTTPException(status_code=500, detail={"code": "server_misconfigured"})
     try:
         raw = decrypt_session_token(x_session_token, master_key)
-    except Exception:
-        raise HTTPException(status_code=401, detail={"code": "invalid_session"})
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail={"code": "invalid_session"}) from exc
 
     try:
         data = json.loads(raw)
-    except (json.JSONDecodeError, ValueError):
-        raise HTTPException(status_code=401, detail={"code": "invalid_session"})
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise HTTPException(status_code=401, detail={"code": "invalid_session"}) from exc
     return data.get("u", "")
 
 

@@ -74,7 +74,7 @@ def migrate_database(authorization: str | None = Header(default=None, alias="Aut
         raise HTTPException(
             status_code=500,
             detail={"code": "migration_failed", "reason": log_failure("migration_failed", e)}
-        )
+        ) from e
 
 @router.get("/")
 def root():
