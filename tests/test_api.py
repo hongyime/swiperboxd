@@ -529,7 +529,7 @@ def test_error_envelope_exposes_detail_for_web_client():
 
 
 def test_web_assets_reject_sibling_prefix_and_traversal(tmp_path, monkeypatch):
-    import src.api.app as app_module
+    import src.api.routers.web_assets as web_assets_module
 
     web = tmp_path / "web"
     web.mkdir()
@@ -537,7 +537,7 @@ def test_web_assets_reject_sibling_prefix_and_traversal(tmp_path, monkeypatch):
     sibling = tmp_path / "web-private"
     sibling.mkdir()
     (sibling / "secret.txt").write_text("TOP-SECRET-CONTENT")
-    monkeypatch.setattr(app_module, "_WEB_DIR", web)
+    monkeypatch.setattr(web_assets_module, "_WEB_DIR", web)
 
     assert client.get("/web/app.js").text == "ok"
     for path in ("/web/../web-private/secret.txt", "/web/%2e%2e/web-private/secret.txt", "/web/missing.js"):

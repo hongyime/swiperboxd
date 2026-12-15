@@ -1,22 +1,17 @@
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
-from collections.abc import Mapping
-from typing import Callable, Literal, Protocol
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from pydantic import BaseModel, Field
 
-from .security import decrypt_session_token, get_master_key
 from .deps import (  # noqa: F401
     _SESSION_COOKIE_NAME,
     _extract_username_from_cookie,
@@ -48,7 +43,6 @@ from .deps import (  # noqa: F401
 )
 from .providers.letterboxd import HttpLetterboxdScraper, MockLetterboxdScraper
 from .database import is_supabase_configured
-from .store import normalize_movie_record
 from .cron import router as cron_router
 
 # src/api/app.py → parent = src/api, parent.parent = src, / "web" = src/web
@@ -110,11 +104,12 @@ print(f"[startup] scraper={SCRAPER_BACKEND} web_dir={_WEB_DIR}", flush=True)
 # Include cron router for scheduled tasks
 app.include_router(cron_router, prefix="/api/cron", tags=["cron"])
 
-from .routers import auth as _auth_router, lists as _lists_router, extension as _extension_router  # noqa: E402
+from .routers import auth as _auth_router, lists as _lists_router, extension as _extension_router, web_assets as _web_assets_router  # noqa: E402
 
 app.include_router(_auth_router.router)
 app.include_router(_lists_router.router)
 app.include_router(_extension_router.router)
+app.include_router(_web_assets_router.router)
 
 
 @app.middleware("http")
