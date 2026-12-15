@@ -7,12 +7,13 @@ from fastapi.responses import JSONResponse
 
 from .. import app as app_module
 from ..errors import internal_error, log_failure
-from ..app import (
+from ..deps import (
     ExtensionBatchListMoviesRequest,
     ExtensionBatchListSummariesRequest,
     ExtensionBatchMoviesRequest,
     ExtensionBatchRequest,
     ExtensionSyncStatusRequest,
+    verify_extension_user,
 )
 from ..store import normalize_movie_record
 
@@ -20,7 +21,7 @@ router = APIRouter()
 
 @router.get("/api/extension/user-history")
 def extension_user_history(
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
     user_id: str | None = Query(default=None),
     include_watchlist: bool = Query(default=True),
     include_diary: bool = Query(default=True),
@@ -62,7 +63,7 @@ def _extension_batch_response(payload: ExtensionBatchRequest, result: dict) -> J
 @router.post("/api/extension/batch/watchlist")
 async def extension_batch_watchlist(
     payload: ExtensionBatchRequest,
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Push a batch of watchlist slugs scraped by the Chrome extension.
     
@@ -94,7 +95,7 @@ async def extension_batch_watchlist(
 @router.post("/api/extension/batch/diary")
 async def extension_batch_diary(
     payload: ExtensionBatchRequest,
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Push a batch of diary slugs scraped by the Chrome extension.
     
@@ -126,7 +127,7 @@ async def extension_batch_diary(
 @router.post("/api/extension/batch/movies")
 async def extension_batch_movies(
     payload: ExtensionBatchMoviesRequest,
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Push metadata for films scraped directly from /film/<slug>/ pages."""
     if len(payload.movies) > _EXTENSION_BATCH_LIMIT:
@@ -153,7 +154,7 @@ async def extension_batch_movies(
 @router.post("/api/extension/batch/list-summaries")
 async def extension_batch_list_summaries(
     payload: ExtensionBatchListSummariesRequest,
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Push an array of list summaries scraped from /lists/popular/."""
     if len(payload.lists) > _EXTENSION_BATCH_LIMIT:
@@ -186,7 +187,7 @@ async def extension_batch_list_summaries(
 def extension_movies_needing_backfill(
     limit: int = Query(default=500, ge=1, le=2000),
     mode: str = Query(default="core", pattern="^(core|full)$"),
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Return slugs of movies with incomplete metadata.
 
@@ -200,7 +201,7 @@ def extension_movies_needing_backfill(
     return {"status": "ok", "mode": mode, "count": len(slugs), "slugs": slugs}
 
 @router.delete("/api/extension/lists/{list_id}")
-def extension_delete_list(list_id: str, verified_user: str = Depends(app_module.verify_extension_user)):
+def extension_delete_list(list_id: str, verified_user: str = Depends(verify_extension_user)):
     """Delete a list that no longer exists on Letterboxd (404)."""
     try:
         app_module.store.delete_list(list_id)
@@ -212,7 +213,7 @@ def extension_delete_list(list_id: str, verified_user: str = Depends(app_module.
 def extension_lists_needing_scrape(
     limit: int = Query(default=25, ge=1, le=200),
     min_coverage: float = Query(default=0.96, ge=0.0, le=1.0),
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Return list_summaries rows that are under 50% scraped (or brand-new).
 
@@ -239,7 +240,7 @@ def extension_lists_needing_scrape(
 @router.post("/api/extension/batch/list-movies")
 async def extension_batch_list_movies(
     payload: ExtensionBatchListMoviesRequest,
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Push film slugs scraped from a Letterboxd list page.
 
@@ -315,7 +316,7 @@ async def extension_batch_list_movies(
 @router.post("/api/extension/sync-status")
 async def extension_sync_status(
     payload: ExtensionSyncStatusRequest,
-    verified_user: str = Depends(app_module.verify_extension_user),
+    verified_user: str = Depends(verify_extension_user),
 ):
     """Report extension sync progress. Mirrors the state into ingest_progress for the UI."""
     if verified_user and payload.user_id != verified_user:

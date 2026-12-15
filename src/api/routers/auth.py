@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from .. import app as app_module
-from ..app import (
+from ..deps import (
     AuthSessionRequest,
     AuthSessionResponse,
     CacheLbIdRequest,
@@ -28,6 +28,8 @@ from ..app import (
     PublicSyncRequest,
     SwipeActionRequest,
     WritebackEventRequest,
+    verify_extension_user,
+    verify_session,
 )
 from ..database import is_supabase_configured, run_migrations
 from ..errors import log_failure
@@ -126,7 +128,7 @@ def web_assets(path: str):
     return FileResponse(target, headers={"Cache-Control": "public, max-age=300"})
 
 @router.get("/users/{username}/sync-status")
-def user_sync_status(username: str, verified_user: str = Depends(app_module.verify_extension_user)):
+def user_sync_status(username: str, verified_user: str = Depends(verify_extension_user)):
     """Return read-only membership counts for the authenticated extension user."""
     headers = {"Cache-Control": "private, no-store"}
     if username != verified_user:
@@ -226,7 +228,7 @@ def create_guest_session():
 @router.post("/auth/merge-guest")
 def merge_guest_session(
     payload: MergeGuestRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     master_key = get_master_key()
     if not master_key:
@@ -246,7 +248,7 @@ def merge_guest_session(
 @router.post("/ingest/public-sync")
 async def public_sync(
     payload: PublicSyncRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     """Non-blocking public sync: pull public RSS feed and public watchlist for a user."""
     if verified_user and payload.user_id != verified_user:
@@ -287,7 +289,7 @@ async def public_sync(
 @router.post("/ingest/start")
 async def start_ingest(
     payload: IngestStartRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
     x_session_token: str = Header(None, alias="X-Session-Token"),
 ):
     """Start ingest process for a user (username).
@@ -402,7 +404,7 @@ async def start_ingest(
     return {"status": "queued", "user_id": payload.user_id}
 
 @router.get("/ingest/progress")
-def ingest_progress(user_id: str = Query(min_length=1), verified_user: str = Depends(app_module.verify_extension_user)):
+def ingest_progress(user_id: str = Query(min_length=1), verified_user: str = Depends(verify_extension_user)):
     """Get ingest progress for the authenticated extension user."""
     headers = {"Cache-Control": "private, no-store"}
     if user_id != verified_user:
@@ -417,7 +419,7 @@ def ingest_progress(user_id: str = Query(min_length=1), verified_user: str = Dep
     }, headers=headers)
 
 @router.post("/actions/cache-lb-id")
-async def cache_lb_film_id(payload: CacheLbIdRequest, verified_user: str = Depends(app_module.verify_session)):
+async def cache_lb_film_id(payload: CacheLbIdRequest, verified_user: str = Depends(verify_session)):
     """Persist the Letterboxd film LID discovered client-side."""
     try:
         app_module.store.upsert_movie({"slug": payload.movie_slug, "lb_film_id": payload.lb_film_id})
@@ -428,7 +430,7 @@ async def cache_lb_film_id(payload: CacheLbIdRequest, verified_user: str = Depen
 @router.post("/actions/swipe")
 async def submit_swipe_action(
     payload: SwipeActionRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     """Submit a swipe action — saves to Supabase. Letterboxd write-back is handled
     client-side by the browser extension using the user's live session cookie."""
@@ -464,7 +466,7 @@ async def submit_swipe_action(
 @router.post("/actions/writeback")
 def record_writeback_event(
     payload: WritebackEventRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     if verified_user and payload.user_id != verified_user:
         raise HTTPException(status_code=403, detail={"code": "user_id_mismatch"})
@@ -479,7 +481,7 @@ def record_writeback_event(
     return {"status": "ok", "event": event}
 
 @router.post("/movies/{slug}/enrich")
-def enrich_movie(slug: str, verified_user: str = Depends(app_module.verify_session)):
+def enrich_movie(slug: str, verified_user: str = Depends(verify_session)):
     allowed, retry_after = app_module.store.allow_scrape_request(verified_user, min_interval_seconds=2.0)
     if not allowed:
         raise HTTPException(status_code=429, detail={"code": "enrich_rate_limited", "retry_after": retry_after})

@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from .. import app as app_module
+from ..deps import verify_session
 from ..errors import internal_error
 from ..store import normalize_movie_record
 
@@ -134,7 +135,7 @@ def list_deck(
     }
 
 @router.post("/lists/refresh")
-async def manual_refresh_lists(verified_user: str = Depends(app_module.verify_session)):
+async def manual_refresh_lists(verified_user: str = Depends(verify_session)):
     """Manually refresh lists from Letterboxd (user-triggered).
     
     Requires authenticated session and rate limits to prevent abuse.
