@@ -1,6 +1,8 @@
 name: Post-deploy Smoke
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       base_url:
@@ -18,21 +20,29 @@ jobs:
     steps:
       - name: Check health
         env:
-          BASE_URL: ${{ inputs.base_url }}
+          BASE_URL: ${{ inputs.base_url || vars.SWIPERBOXD_BASE_URL || 'https://swiperboxd.vercel.app' }}
         run: |
           set -euo pipefail
-          response=$(curl -fsS --max-time 20 "$BASE_URL/health")
+          # On main push the Vercel deployment may lag the merge; retry briefly.
+          response=""
+          for attempt in $(seq 1 12); do
+            if response=$(curl -fsS --max-time 20 "$BASE_URL/health"); then
+              break
+            fi
+            echo "health attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
           echo "$response" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
       - name: Check public catalog
         env:
-          BASE_URL: ${{ inputs.base_url }}
+          BASE_URL: ${{ inputs.base_url || vars.SWIPERBOXD_BASE_URL || 'https://swiperboxd.vercel.app' }}
         run: |
           set -euo pipefail
           response=$(curl -fsS --max-time 20 "$BASE_URL/lists/catalog")
           echo "$response" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
       - name: Check protected endpoint rejects anonymous writes
         env:
-          BASE_URL: ${{ inputs.base_url }}
+          BASE_URL: ${{ inputs.base_url || vars.SWIPERBOXD_BASE_URL || 'https://swiperboxd.vercel.app' }}
         run: |
           set -euo pipefail
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
