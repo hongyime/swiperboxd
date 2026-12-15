@@ -87,7 +87,7 @@ def test_sdk_status_uses_lookup_and_head_counts_only(monkeypatch, exists, watchl
         return httpx.Response(200, headers={"content-range": f"*/{count}"})
     with httpx.Client(transport=httpx.MockTransport(transport)) as http:
         client = SyncPostgrestClient("https://database.test/rest/v1", http_client=http)
-        monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+        monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
         result = SupabaseStore().get_sync_status("fixture")
     assert result == {"has_synced": bool(watchlist or diary), "watchlist_count": watchlist,
                       "diary_count": diary}
@@ -103,6 +103,6 @@ def test_sdk_never_masks_failed_or_missing_counts(monkeypatch, status, range_hea
                               content=b"")
     with httpx.Client(transport=httpx.MockTransport(transport)) as http:
         client = SyncPostgrestClient("https://database.test/rest/v1", http_client=http)
-        monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+        monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
         with pytest.raises((ValueError, APIError)):
             SupabaseStore().get_sync_status("fixture")

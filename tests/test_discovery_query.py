@@ -31,7 +31,7 @@ class _Client:
 
 def test_discovery_candidates_use_postgres_filters_and_limit(monkeypatch):
     client = _Client()
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
 
     movies = SupabaseStore().get_movies(min_rating=4.5, max_popularity=50, limit=200)
 
