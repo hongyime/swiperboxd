@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-import io
 import json
 import os
 import re
 import threading
 import uuid
-import zipfile
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse
 
 from .. import app as app_module
-from ..app import (
+from ..deps import (
     AuthSessionRequest,
     AuthSessionResponse,
     CacheLbIdRequest,
@@ -28,6 +26,8 @@ from ..app import (
     PublicSyncRequest,
     SwipeActionRequest,
     WritebackEventRequest,
+    verify_extension_user,
+    verify_session,
 )
 from ..database import is_supabase_configured, run_migrations
 from ..errors import log_failure
@@ -74,59 +74,10 @@ def migrate_database(authorization: str | None = Header(default=None, alias="Aut
         raise HTTPException(
             status_code=500,
             detail={"code": "migration_failed", "reason": log_failure("migration_failed", e)}
-        )
-
-@router.get("/")
-def root():
-    return FileResponse(str(app_module._WEB_DIR / "index.html"))
-
-@router.get("/favicon.ico", include_in_schema=False)
-def favicon():
-    return FileResponse(str(app_module._WEB_DIR / "logo.svg"), media_type="image/svg+xml")
-
-def _extension_dir():
-    return app_module._WEB_DIR.parent.parent / "extension"
-
-@router.get("/install")
-def install_page():
-    return FileResponse(str(app_module._WEB_DIR / "install.html"))
-
-@router.get("/downloads/swiperboxd-sync.zip")
-def download_extension():
-    extension_dir = _extension_dir()
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(extension_dir.rglob("*")):
-            if path.is_file() and path.name != ".DS_Store" and "__pycache__" not in path.parts:
-                archive.write(path, path.relative_to(extension_dir))
-    buffer.seek(0)
-    return StreamingResponse(
-        buffer,
-        media_type="application/zip",
-        headers={"Content-Disposition": 'attachment; filename="swiperboxd-sync.zip"'},
-    )
-
-@router.get("/extension/version.json")
-def extension_version():
-    manifest = json.loads((_extension_dir() / "manifest.json").read_text())
-    return JSONResponse(
-        {"version": manifest.get("version", "0.0.0")},
-        headers={"Cache-Control": "public, max-age=300"},
-    )
-
-@router.get("/web/{path:path}")
-def web_assets(path: str):
-    # Resolve and verify the path stays within the web directory
-    web_root = os.path.realpath(app_module._WEB_DIR)
-    target = os.path.realpath(os.path.join(web_root, path))
-    # The trailing separator matters: a bare prefix check would also accept
-    # sibling directories such as "web-private".
-    if not target.startswith(web_root + os.sep) or not os.path.isfile(target):
-        raise HTTPException(status_code=404)
-    return FileResponse(target, headers={"Cache-Control": "public, max-age=300"})
+        ) from e
 
 @router.get("/users/{username}/sync-status")
-def user_sync_status(username: str, verified_user: str = Depends(app_module.verify_extension_user)):
+def user_sync_status(username: str, verified_user: str = Depends(verify_extension_user)):
     """Return read-only membership counts for the authenticated extension user."""
     headers = {"Cache-Control": "private, no-store"}
     if username != verified_user:
@@ -226,7 +177,7 @@ def create_guest_session():
 @router.post("/auth/merge-guest")
 def merge_guest_session(
     payload: MergeGuestRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     master_key = get_master_key()
     if not master_key:
@@ -246,7 +197,7 @@ def merge_guest_session(
 @router.post("/ingest/public-sync")
 async def public_sync(
     payload: PublicSyncRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     """Non-blocking public sync: pull public RSS feed and public watchlist for a user."""
     if verified_user and payload.user_id != verified_user:
@@ -287,7 +238,7 @@ async def public_sync(
 @router.post("/ingest/start")
 async def start_ingest(
     payload: IngestStartRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
     x_session_token: str = Header(None, alias="X-Session-Token"),
 ):
     """Start ingest process for a user (username).
@@ -402,7 +353,7 @@ async def start_ingest(
     return {"status": "queued", "user_id": payload.user_id}
 
 @router.get("/ingest/progress")
-def ingest_progress(user_id: str = Query(min_length=1), verified_user: str = Depends(app_module.verify_extension_user)):
+def ingest_progress(user_id: str = Query(min_length=1), verified_user: str = Depends(verify_extension_user)):
     """Get ingest progress for the authenticated extension user."""
     headers = {"Cache-Control": "private, no-store"}
     if user_id != verified_user:
@@ -417,7 +368,7 @@ def ingest_progress(user_id: str = Query(min_length=1), verified_user: str = Dep
     }, headers=headers)
 
 @router.post("/actions/cache-lb-id")
-async def cache_lb_film_id(payload: CacheLbIdRequest, verified_user: str = Depends(app_module.verify_session)):
+async def cache_lb_film_id(payload: CacheLbIdRequest, verified_user: str = Depends(verify_session)):
     """Persist the Letterboxd film LID discovered client-side."""
     try:
         app_module.store.upsert_movie({"slug": payload.movie_slug, "lb_film_id": payload.lb_film_id})
@@ -428,7 +379,7 @@ async def cache_lb_film_id(payload: CacheLbIdRequest, verified_user: str = Depen
 @router.post("/actions/swipe")
 async def submit_swipe_action(
     payload: SwipeActionRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     """Submit a swipe action — saves to Supabase. Letterboxd write-back is handled
     client-side by the browser extension using the user's live session cookie."""
@@ -464,7 +415,7 @@ async def submit_swipe_action(
 @router.post("/actions/writeback")
 def record_writeback_event(
     payload: WritebackEventRequest,
-    verified_user: str = Depends(app_module.verify_session),
+    verified_user: str = Depends(verify_session),
 ):
     if verified_user and payload.user_id != verified_user:
         raise HTTPException(status_code=403, detail={"code": "user_id_mismatch"})
@@ -479,7 +430,7 @@ def record_writeback_event(
     return {"status": "ok", "event": event}
 
 @router.post("/movies/{slug}/enrich")
-def enrich_movie(slug: str, verified_user: str = Depends(app_module.verify_session)):
+def enrich_movie(slug: str, verified_user: str = Depends(verify_session)):
     allowed, retry_after = app_module.store.allow_scrape_request(verified_user, min_interval_seconds=2.0)
     if not allowed:
         raise HTTPException(status_code=429, detail={"code": "enrich_rate_limited", "retry_after": retry_after})

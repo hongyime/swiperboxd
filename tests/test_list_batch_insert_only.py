@@ -63,7 +63,7 @@ class _FakeClient:
 
 def test_add_list_memberships_upserts_only_new_rows(monkeypatch):
     client = _FakeClient()
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
     store = SupabaseStore()
     monkeypatch.setattr(store, "get_list_memberships", lambda list_id: ["a"])
 
@@ -82,7 +82,7 @@ def test_add_list_memberships_upserts_only_new_rows(monkeypatch):
 
 def test_add_list_memberships_skips_upsert_when_all_exist(monkeypatch):
     client = _FakeClient()
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
     store = SupabaseStore()
     monkeypatch.setattr(store, "get_list_memberships", lambda list_id: ["a", "b"])
 
@@ -95,7 +95,7 @@ def test_add_list_memberships_skips_upsert_when_all_exist(monkeypatch):
 
 def test_add_list_memberships_chunks_large_writes(monkeypatch):
     client = _FakeClient()
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
     store = SupabaseStore()
     monkeypatch.setattr(store, "get_list_memberships", lambda _list_id: [])
 

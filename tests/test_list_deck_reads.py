@@ -63,7 +63,7 @@ def deck_client(monkeypatch):
     monkeypatch.setattr(api_module.scraper, "fetch_list_movie_slugs", no_scrape)
     with httpx.Client(transport=httpx.MockTransport(respond)) as http:
         sdk = SyncPostgrestClient("https://database.test/rest/v1", http_client=http)
-        monkeypatch.setattr("src.api.store.get_supabase_client", lambda: sdk)
+        monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: sdk)
         store = SupabaseStore()
         monkeypatch.setattr(store, "weighted_shuffle", shuffle)
         monkeypatch.setattr(api_module, "store", store)

@@ -57,7 +57,7 @@ class _FakeClient:
 @pytest.fixture
 def fake_store(monkeypatch):
     client = _FakeClient()
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
     return SupabaseStore(), client
 
 
@@ -148,7 +148,7 @@ def test_list_deck_looks_up_user_id_once(monkeypatch):
 def test_public_deck_does_not_create_a_user_for_unknown_username(monkeypatch):
     client = _FakeClient()
     client.user_exists = False
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
 
     store = SupabaseStore()
     monkeypatch.setattr(store, "get_list_summary", lambda _list_id: {"list_id": "deck-list", "title": "Deck"})

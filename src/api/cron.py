@@ -31,13 +31,14 @@ def _require_cron_secret(authorization: str | None) -> None:
 
 
 def _get_store():
-    """Lazy import to avoid circular dep and pick up env-configured backend."""
-    from .database import is_supabase_configured
-    if is_supabase_configured():
-        from .store import SupabaseStore
-        return SupabaseStore()
-    from .store import InMemoryStore
-    return InMemoryStore()
+    """Shared app store singleton (single construction, T10).
+
+    Lazy import: app.py imports this router at startup, so the store
+    attribute only exists once app import finishes; cron handlers run after.
+    """
+    from . import app as app_module
+
+    return app_module.store
 
 
 @router.get("/refresh-lists", operation_id="refresh_lists_cron_get")

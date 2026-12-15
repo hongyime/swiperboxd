@@ -36,7 +36,7 @@ def main():
                 continue
             match = re.fullmatch(route["src"], path)
             if match:
-                dest = re.sub(r"\$(\d+)", lambda group: match.group(int(group[1])), route["dest"])
+                dest = re.sub(r"\$(\d+)", lambda group, _m=match: _m.group(int(group[1])), route["dest"])
                 return dest.lstrip("/"), {key.lower(): value for key, value in route.get("headers", {}).items()}
         raise AssertionError(f"Unrouted {method} {path}")
 

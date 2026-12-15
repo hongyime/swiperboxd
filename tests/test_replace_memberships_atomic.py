@@ -56,7 +56,7 @@ class _FakeClient:
 @pytest.fixture
 def fake_client(monkeypatch):
     client = _FakeClient()
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
     return client
 
 

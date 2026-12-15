@@ -43,7 +43,7 @@ def test_user_gateway_timeout_keeps_batch_retryable_and_existing_rows_intact(mon
     try:
         with httpx.Client(transport=httpx.MockTransport(respond)) as http:
             sdk = SyncPostgrestClient("https://database.test/rest/v1", http_client=http)
-            monkeypatch.setattr("src.api.store.get_supabase_client", lambda: sdk)
+            monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: sdk)
             monkeypatch.setattr(app_module, "store", SupabaseStore())
             with TestClient(app_module.app, raise_server_exceptions=False) as api:
                 endpoint = f"/api/extension/batch/{table}"
@@ -144,7 +144,7 @@ def persistence(monkeypatch):
     rest = SyntheticRest()
     with httpx.Client(transport=httpx.MockTransport(rest)) as http:
         client = SyncPostgrestClient("https://database.test/rest/v1", http_client=http)
-        monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+        monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
         store = SupabaseStore()
         monkeypatch.setattr(store, "_get_or_create_user_id", lambda username: "synthetic-user")
         yield store, rest

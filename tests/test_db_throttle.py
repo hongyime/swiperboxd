@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-import src.api.store as store_module
+import src.api.store.supabase as supabase_store_module
 from src.api.store import SupabaseStore
 
 
@@ -47,7 +47,7 @@ class _FakeRpcClient:
 @pytest.fixture
 def shared_client(monkeypatch):
     client = _FakeRpcClient()
-    monkeypatch.setattr(store_module, "get_supabase_client", lambda: client)
+    monkeypatch.setattr(supabase_store_module, "get_supabase_client", lambda: client)
     return client
 
 
@@ -134,7 +134,7 @@ class _ProgressClient:
 
 def test_ingest_progress_and_error_are_shared_across_instances(monkeypatch):
     client = _ProgressClient()
-    monkeypatch.setattr(store_module, "get_supabase_client", lambda: client)
+    monkeypatch.setattr(supabase_store_module, "get_supabase_client", lambda: client)
     store_a = SupabaseStore()
     store_b = SupabaseStore()
 

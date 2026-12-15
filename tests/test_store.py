@@ -197,7 +197,7 @@ def test_supabase_store_batches_deduplicated_genre_preferences(monkeypatch):
     query = MagicMock()
     client.table.return_value = table
     table.upsert.return_value = query
-    monkeypatch.setattr("src.api.store.get_supabase_client", lambda: client)
+    monkeypatch.setattr("src.api.store.supabase.get_supabase_client", lambda: client)
     store = SupabaseStore()
     monkeypatch.setattr(store, "_get_or_create_user_id", lambda user_id: "database-user")
     monkeypatch.setattr(store, "get_genre_weights", lambda user_id: {"Action": 2})

@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from .. import app as app_module
+from ..deps import verify_session
 from ..errors import internal_error
 from ..store import normalize_movie_record
 
@@ -134,7 +135,7 @@ def list_deck(
     }
 
 @router.post("/lists/refresh")
-async def manual_refresh_lists(verified_user: str = Depends(app_module.verify_session)):
+async def manual_refresh_lists(verified_user: str = Depends(verify_session)):
     """Manually refresh lists from Letterboxd (user-triggered).
     
     Requires authenticated session and rate limits to prevent abuse.
@@ -170,7 +171,7 @@ async def manual_refresh_lists(verified_user: str = Depends(app_module.verify_se
             raise HTTPException(
                 status_code=503,
                 detail={"code": "letterboxd_rate_limited", "message": "Letterboxd is rate limiting our requests"}
-            )
+            ) from e
         raise
     except Exception as e:
         raise internal_error("refresh_failed", e) from e
