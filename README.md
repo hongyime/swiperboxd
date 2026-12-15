@@ -90,7 +90,7 @@ Copy `.env.template` to `.env` and configure the following variables:
 
 | Variable | Description | How to Generate |
 |----------|-------------|-----------------|
-| `MASTER_ENCRYPTION_KEY` | Fernet key for encrypting session tokens | `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
+| _(derived)_ | Session tokens are signed with a key derived from `SUPABASE_SERVICE_ROLE_KEY` — no separate key to generate | Set `SUPABASE_SERVICE_ROLE_KEY` below |
 
 ### Production Variables
 
@@ -106,17 +106,14 @@ Copy `.env.template` to `.env` and configure the following variables:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SCRAPER_BACKEND` | `http` | Set to `mock` for development/testing (uses mock data) |
-| `APP_ENV` | `development` | Set to `production` to block migration endpoint |
+| `APP_ENV` | `development` | Set to `production` for strict hosts/HSTS and fail-fast without Supabase (migrations stay available behind `CRON_SECRET`) |
 | `TARGET_PLATFORM_BASE_URL` | `https://letterboxd.com` | Override Letterboxd base URL (for testing) |
 | `TARGET_PLATFORM_TIMEOUT_SECONDS` | `20.0` | HTTP timeout for scraping requests |
 
 ### Example `.env` File
 
 ```bash
-# Required
-MASTER_ENCRYPTION_KEY=your-fernet-key-here
-
-# Production (Supabase)
+# Production (Supabase; session signing key derives from the service role key)
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 CRON_SECRET=your-random-secret-string
@@ -131,7 +128,7 @@ APP_ENV=development
 - Without `SUPABASE_URL`, the app uses an in-memory store (data is wiped on restart)
 - The backend **must** use `SUPABASE_SERVICE_ROLE_KEY` for all Supabase access
 - Do **not** ship write access through public/anon DB keys; keep browser clients on backend APIs with session auth
-- Generate `MASTER_ENCRYPTION_KEY` using the command above; never commit it to version control
+- Session signing derives from `SUPABASE_SERVICE_ROLE_KEY`; rotating it invalidates existing sessions (users re-login once)
 
 ### Supabase Database Setup
 
@@ -229,11 +226,11 @@ SELECT proname, proacl FROM pg_proc WHERE proname = 'exec_sql';
 You should see 8 tables, RLS enabled on all of them, and no `anon` or
 `authenticated` EXECUTE grant on `exec_sql`.
 
-**Alternative:** The `/db/migrate` endpoint is development-only (it returns 403 in
-production) and requires a valid session token:
+**Alternative:** The `/db/migrate` endpoint works in production but requires the
+cron bearer secret (never a user session token):
 ```bash
 curl -X POST http://localhost:8000/db/migrate \
-  -H "X-Session-Token: <your-session-token>"
+  -H "Authorization: Bearer <CRON_SECRET>"
 ```
 
 ### 7. Start the Development Server
@@ -394,7 +391,7 @@ pytest tests/ --cov=src --cov-report=html
 
 ### Database Migrations (Production)
 
-**Important:** The `POST /db/migrate` endpoint is blocked in production (`APP_ENV=production`).
+**Important:** `POST /db/migrate` runs in production behind `Authorization: Bearer <CRON_SECRET>` (a user session token is rejected). Note: it executes migrations through the `exec_sql` RPC, which must exist in the project (created by migration `000`); projects bootstrapped via the Management API may need that one function created via the SQL Editor first.
 
 Run migrations locally against the production Supabase URL **before** deploying schema changes:
 
@@ -508,7 +505,8 @@ This section covers what's been implemented for production stability:
 1. **Set Environment Variables** in Vercel dashboard
 
    ```bash
-   MASTER_ENCRYPTION_KEY=<generated-key>
+   UPSTASH_REDIS_REST_URL=<your-upstash-url>
+   UPSTASH_REDIS_REST_TOKEN=<your-upstash-token>
    SUPABASE_URL=<your-url>
    SUPABASE_SERVICE_ROLE_KEY=<your-key>
    CRON_SECRET=<random-secret>
@@ -577,7 +575,6 @@ This section covers what's been implemented for production stability:
 │   │   ├── store.py             # Store protocol + implementations
 │   │   ├── database.py          # Supabase client + migrations
 │   │   ├── security.py          # Fernet encryption helpers
-│   │   ├── proxy_manager.py     # Proxy rotation (optional)
 │   │   └── providers/
 │   │       └── letterboxd.py    # Scraper implementations
 │   ├── shared/                  # Shared notes/helpers
@@ -603,19 +600,14 @@ This section covers what's been implemented for production stability:
 
 ### Common Issues
 
-#### 1. "MASTER_ENCRYPTION_KEY not set"
+#### 1. Session signing key missing
 
-**Problem:** The encryption key is missing from your environment.
+**Problem:** In production with neither `SUPABASE_SERVICE_ROLE_KEY` nor a legacy
+`MASTER_ENCRYPTION_KEY` set, session tokens cannot be signed or verified
+(`server_misconfigured`). Locally a fixed dev key is used automatically.
 
-**Solution:**
-
-```bash
-# Generate a new key
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-
-# Add to .env
-echo "MASTER_ENCRYPTION_KEY=<generated-key>" >> .env
-```
+**Solution:** Set `SUPABASE_SERVICE_ROLE_KEY` in your environment (it is also
+required for the database); that single secret now derives the signing key.
 
 #### 2. "Supabase not configured" / Using InMemoryStore
 
@@ -673,9 +665,9 @@ echo "MASTER_ENCRYPTION_KEY=<generated-key>" >> .env
 
 **Solution:**
 
-- Ensure `APP_ENV` is not set to `production` (migrations are blocked in prod)
-- Verify you have a valid session token in the `X-Session-Token` header
+- Send `Authorization: Bearer <CRON_SECRET>` (user session tokens are rejected with 403)
 - Check Supabase credentials are correct
+- If every migration fails with "Could not find the function public.exec_sql", create that one function via the SQL Editor (see Database Migrations above)
 
 ### Debug Mode
 
@@ -730,8 +722,8 @@ The runtime pin and package minimum use `cryptography` 50.0.1, including the fix
 for [GHSA-g6cj-pr64-35w5](https://github.com/pyca/cryptography/security/advisories/GHSA-g6cj-pr64-35w5).
 Session compatibility tests decrypt synthetic tokens generated with 48.0.1 and
 check rejection of wrong keys and tampered tokens. The application continues to
-use the same Fernet format and SHA-256 key derivation; keep the existing
-`MASTER_ENCRYPTION_KEY` when deploying this update.
+use the same Fernet format and SHA-256 key derivation. Session signing now
+derives from `SUPABASE_SERVICE_ROLE_KEY`, so rotating that key logs users out once.
 
 Extension diary/watchlist batches insert missing memberships and ignore rows
 already present. Placeholder creation also ignores existing movies atomically,
