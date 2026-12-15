@@ -16,8 +16,6 @@
 -- IMPORTANT: Run this in the Supabase SQL Editor before deploying the app.
 -- ============================================================================
 
-begin;
-
 -- ============================================================================
 -- HELPER RPC FUNCTION FOR MIGRATIONS
 -- ============================================================================
@@ -321,8 +319,6 @@ create policy list_memberships_deny_authenticated on public.list_memberships
 -- These grants are included for completeness and self-hosted Postgres.
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
-
-commit;
 
 -- ============================================================================
 -- COMPLETION MESSAGE

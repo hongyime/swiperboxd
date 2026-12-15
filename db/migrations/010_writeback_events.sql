@@ -2,8 +2,6 @@
 -- The extension remains the only writer to letterboxd.com; this table lets the
 -- web app show Synced / Queued / Failed instead of claiming success blindly.
 
-begin;
-
 create table if not exists public.writeback_events (
   id bigserial primary key,
   user_id uuid not null references public.users(id) on delete cascade,
@@ -26,5 +24,3 @@ alter table public.writeback_events enable row level security;
 revoke all on public.writeback_events from anon, authenticated;
 grant select, insert, update, delete on public.writeback_events to service_role;
 grant usage, select on sequence public.writeback_events_id_seq to service_role;
-
-commit;
