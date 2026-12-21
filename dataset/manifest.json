@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-14T16:54:52.199466+00:00",
+  "generated_at": "2026-12-21T10:58:08.401336+00:00",
   "source": "supabase:movies,list_summaries,list_memberships",
   "files": {
     "movies.jsonl": {
-      "rows": 7795,
-      "sha256": "2b5e2d6f29e4e5221a1ca9d0bc6f6a89486593ff130b6ea9ceba70879d2a6374"
+      "rows": 7839,
+      "sha256": "69c323d2e6334d49fa5dc557c82e28e31e0e1b37f2e81010dc73bb664db1ec1e"
     },
     "lists.jsonl": {
       "rows": 4749,
