@@ -15,7 +15,14 @@ and neither should be merged. Local gates on final main: pytest 299 passed /
 8 skipped, node 60/60, ruff/mypy/eslint clean, pins match. Same day: the dead
 Upstash instance vars (wise-peacock-39125) were removed from the Vercel
 Preview environment only — previews now skip Redis cleanly via the Postgres
-fallback; Production (composed-python-254716) and Development vars untouched.
+fallback; Production (composed-python-254716) untouched. Later same day, at
+owner request, the stale Development vars were removed too (host verified via
+a `/tmp` pull, never over local `.env`; local `.env` sha256 unchanged, live
+host intact) — a Development pull no longer overwrites working credentials
+with the dead endpoint, and Development now also skips Redis via the Postgres
+fallback. Re-audit same day confirmed: clean tree, main 0/0, only the two
+by-design orphans remain; pytest 299 passed / 8 skipped (coverage 77.93%
+printed vs the 78 gate, exit 0 — pre-existing on clean main).
 
 ## 2026-12-15 — deferred items (branch feat/deferred-items)
 Live-migration blocker found: prod has no `exec_sql` RPC (schema was applied via Management API), and stored `SUPABASE_DB_URL` is a placeholder (`db.host`). Correct pooler is `aws-1-ap-northeast-1.pooler.supabase.com:5432` user `postgres.ppluujxuevublgdgmzcq`; owner-supplied password was rejected there. DB itself verified current on 000–011 effects (counts + `last_synced_at` + `deck_sample` probes). Resolved: `exec_sql` created service-role-only via aws-1 pooler (owner password, case corrected), PostgREST schema reload notified, top-level BEGIN/COMMIT removed from 000/009/010/011 (PR #276; plpgsql EXECUTE rejects transaction commands), all 12 migrations re-applied live (12 ok, counts intact), and deployed `POST /db/migrate` verified live 200. This branch: README sweep, postdeploy-smoke auto-trigger on main push, ruff B+S + mypy attr-defined ratcheted into CI, deps.py extraction breaking the app<->router cycle (cron shares app store), store.py split into store/{protocol,memory,supabase}.py, web-asset routes extracted from auth router. extension/background.js split completed in PR #275 (bg-{config,scrape,api,lists,writeback,sync}.js via per-file importScripts; node vm harness loads chunks; eslint per-file globals). Still deferred: mass print->logging conversion, CodeScene method-level decomposition on moved code.
