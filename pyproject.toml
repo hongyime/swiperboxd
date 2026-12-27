@@ -5,7 +5,7 @@ description = "Runnable discovery app baseline"
 requires-python = ">=3.11.5"
 dependencies = [
   "fastapi>=0.165.2",
-  "cryptography>=50.0.2",
+  "cryptography>=51.0.1",
   "uvicorn>=0.55.0",
   "httpx>=0.28.1",
   "beautifulsoup4>=4.15.0",
