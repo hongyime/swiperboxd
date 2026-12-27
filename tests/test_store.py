@@ -349,5 +349,36 @@ def test_supabase_store_concurrent_operations():
     assert isinstance(shuffled, list)
 
 
+def test_in_memory_store_get_placeholder_movie_slugs(in_memory_store):
+    in_memory_store.upsert_movie({"slug": "the-matrix", "title": "The Matrix"})
+    in_memory_store.upsert_movie({"slug": "ghost-story", "title": "Ghost Story"})
+    in_memory_store.upsert_movie(
+        {"slug": "real-film", "title": "Real Film", "poster_url": "https://example.com/p.jpg"}
+    )
+    in_memory_store.upsert_movie({"slug": "other-cut", "title": "Director's Cut"})
+
+    assert in_memory_store.get_placeholder_movie_slugs() == ["the-matrix", "ghost-story"]
+    assert in_memory_store.get_placeholder_movie_slugs(limit=1) == ["the-matrix"]
+
+
+def test_in_memory_store_get_underscraped_lists(in_memory_store):
+    in_memory_store.upsert_list_summary(
+        {"list_id": "partial", "film_count": 100, "scraped_film_count": 50}
+    )
+    in_memory_store.upsert_list_summary(
+        {"list_id": "complete", "film_count": 100, "scraped_film_count": 99}
+    )
+    in_memory_store.upsert_list_summary(
+        {"list_id": "empty", "film_count": 0, "scraped_film_count": 0}
+    )
+
+    underscraped = in_memory_store.get_underscraped_lists()
+    assert [row["list_id"] for row in underscraped] == ["partial"]
+    # Coverage above 100% clamps to 1.0, so 99/100 is underscraped too.
+    clamped = in_memory_store.get_underscraped_lists(min_coverage=2.0)
+    assert [row["list_id"] for row in clamped] == ["partial", "complete"]
+    assert in_memory_store.get_underscraped_lists(limit=0) == []
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

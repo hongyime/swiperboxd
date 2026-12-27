@@ -544,3 +544,13 @@ def test_web_assets_reject_sibling_prefix_and_traversal(tmp_path, monkeypatch):
         response = client.get(path)
         assert response.status_code == 404, path
         assert "TOP-SECRET-CONTENT" not in response.text
+
+
+def test_root_and_favicon_serve_web_assets():
+    root = client.get("/")
+    assert root.status_code == 200
+    assert "text/html" in root.headers["content-type"]
+
+    favicon = client.get("/favicon.ico")
+    assert favicon.status_code == 200
+    assert favicon.headers["content-type"].startswith("image/svg+xml")

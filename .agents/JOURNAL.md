@@ -1,5 +1,6 @@
 # Decisions
 
+- 2026-12-27: Coverage had drifted to 77.93% (below the 78 gate, exit 0 locally); five targeted tests (database client, memory placeholder/underscraped helpers, root/favicon) restored it to 79.05% rather than lowering the gate. Owner confirmed `data` and `automation/heartbeat` stay as permanent non-merge branches.
 - 2026-12-27: Removed the dead Upstash vars (wise-peacock-39125) from the Vercel Development environment as well as Preview (owner request); Production Secret rows and local `.env` (live composed-python-254716) verified untouched. Development pulls are no longer a trap that overwrites working credentials with the dead endpoint; Development skips Redis cleanly via the Postgres fallback like Preview.
 - 2026-12-27: Branch landing audit. Dependabot trio jsonschema-rs/schemathesis/psycopg-binary lands only as a regenerated hash lock (each PR alone conflicts or breaks collection); merged with `uv pip compile --generate-hashes` fixes. Orphan `data` and `automation/heartbeat` branches are permanent non-merge branches (dataset snapshots, bot heartbeat); stale local branches whose patches already landed via PRs #254–#261 were deleted after cherry patch-id verification.
 
