@@ -1,5 +1,19 @@
 # Current work
 
+## 2026-12-27 — branch landing audit (main only)
+
+All dependabot PRs #279–#288 merged to main and pushed (0/0): CodeQL action
+4.39.7 quartet, cryptography 51.0.1, idna 3.22, eslint 10.17.0, and the
+interdependent trio jsonschema-rs 0.66.1 + schemathesis 4.36.1→4.36.4 +
+psycopg[binary] 3.3.10, which only resolve together — `requirements-ci.txt`
+was regenerated with `uv pip compile --generate-hashes` for those merges.
+17 stale local branches deleted (8 ancestors of main; 9 patch-equivalent to
+PRs #254–#261 already on main, verified via `git cherry`). Kept by design:
+orphan `data` (local + remote, weekly dataset snapshots) and remote
+`automation/heartbeat` (bot heartbeat) — neither has a merge-base with main
+and neither should be merged. Local gates on final main: pytest 299 passed /
+8 skipped, node 60/60, ruff/mypy/eslint clean, pins match.
+
 ## 2026-12-15 — deferred items (branch feat/deferred-items)
 Live-migration blocker found: prod has no `exec_sql` RPC (schema was applied via Management API), and stored `SUPABASE_DB_URL` is a placeholder (`db.host`). Correct pooler is `aws-1-ap-northeast-1.pooler.supabase.com:5432` user `postgres.ppluujxuevublgdgmzcq`; owner-supplied password was rejected there. DB itself verified current on 000–011 effects (counts + `last_synced_at` + `deck_sample` probes). Resolved: `exec_sql` created service-role-only via aws-1 pooler (owner password, case corrected), PostgREST schema reload notified, top-level BEGIN/COMMIT removed from 000/009/010/011 (PR #276; plpgsql EXECUTE rejects transaction commands), all 12 migrations re-applied live (12 ok, counts intact), and deployed `POST /db/migrate` verified live 200. This branch: README sweep, postdeploy-smoke auto-trigger on main push, ruff B+S + mypy attr-defined ratcheted into CI, deps.py extraction breaking the app<->router cycle (cron shares app store), store.py split into store/{protocol,memory,supabase}.py, web-asset routes extracted from auth router. extension/background.js split completed in PR #275 (bg-{config,scrape,api,lists,writeback,sync}.js via per-file importScripts; node vm harness loads chunks; eslint per-file globals). Still deferred: mass print->logging conversion, CodeScene method-level decomposition on moved code.
 
