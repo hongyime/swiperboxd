@@ -87,7 +87,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "automation/heartbeat": false
+      "automation/heartbeat": false,
+      "data": false
     }
   }
 }
