@@ -269,3 +269,4 @@ reports/mutation/
 locust*.log
 # End AI / editor dot directories (managed via theprawnsource)
 lefthook-local.yml
+!.gitleaksignore

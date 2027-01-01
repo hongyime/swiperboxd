@@ -1,0 +1,9 @@
+# Verified non-secrets (2027-01-01 Wave 3 triage). Fingerprints only.
+79e92a0726b4efe49800dde2f694e0d363ff4150:tests/fixtures/session-cryptography-48.json:generic-api-key:15
+79e92a0726b4efe49800dde2f694e0d363ff4150:tests/fixtures/session-cryptography-48.json:generic-api-key:21
+79e92a0726b4efe49800dde2f694e0d363ff4150:tests/fixtures/session-cryptography-48.json:generic-api-key:27
+79e92a0726b4efe49800dde2f694e0d363ff4150:tests/fixtures/session-cryptography-48.json:generic-api-key:33
+79e92a0726b4efe49800dde2f694e0d363ff4150:tests/fixtures/session-cryptography-48.json:generic-api-key:9
+8eb3f91aef8d3807911fdaf2ac61bee697ee2128:.env.template:generic-api-key:20
+8eb3f91aef8d3807911fdaf2ac61bee697ee2128:.env.template:generic-api-key:21
+dd687fdc8cb9134464318425c980029cbce6166e:README.md:curl-auth-header:233
